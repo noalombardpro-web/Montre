@@ -13,8 +13,8 @@ export interface DebugValues {
 export const DEBUG_DEFAULTS: DebugValues = {
   envIntensity: 1,
   keyLight: 0.6,
-  bloom: 0.55,
-  bloomThreshold: 0.92,
+  bloom: 0.5,
+  bloomThreshold: 1.15,
   vignette: 0.55,
   exposure: 1,
 }
