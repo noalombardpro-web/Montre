@@ -83,6 +83,7 @@ export default function App() {
       )}
       {webgl && !CLEAN && page === 'atelier' && <Loader />}
       {!CLEAN && <Cursor />}
+      {!CLEAN && <div className="film-grain" aria-hidden />}
       <TickSound />
       {LevaRoot && (
         <Suspense fallback={null}>

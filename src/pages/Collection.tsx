@@ -243,7 +243,7 @@ export function Collection() {
     <div className="relative min-h-[100svh] text-ivory">
       <CollectionBackdrop />
 
-      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-4 border-b border-line bg-ink/70 px-[var(--gutter)] py-4 backdrop-blur-md">
+      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-4 border-b border-line bg-ink/70 px-[var(--gutter)] h-16 backdrop-blur-md">
         <a
           href="#/"
           onClick={(e) => {
@@ -288,7 +288,7 @@ export function Collection() {
           <Marquee items={brandNames} />
         </section>
 
-        <section className="sticky top-[73px] z-30 -mx-[var(--gutter)] mt-10 border-y border-line bg-ink/75 px-[var(--gutter)] py-4 backdrop-blur-md">
+        <section className="sticky top-16 z-30 -mx-[var(--gutter)] mt-10 border-y border-line bg-ink/75 px-[var(--gutter)] py-4 backdrop-blur-md">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <label className="flex min-w-[240px] flex-1 items-center gap-3 border-b border-line pb-1">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" className="text-muted" aria-hidden>
@@ -316,7 +316,7 @@ export function Collection() {
               {list.length} {t('résultat(s)', 'result(s)')}
             </span>
           </div>
-          <div role="group" aria-label={t('Maisons', 'Houses')} className="scrollbar-none mt-4 flex gap-2 overflow-x-auto pb-1">
+          <div role="group" aria-label={t('Maisons', 'Houses')} className="chip-rail scrollbar-none mt-4 flex gap-2 overflow-x-auto pb-1">
             <button type="button" className="chip" aria-pressed={!brand} onClick={() => setBrand(null)}>
               {t('Toutes', 'All')}
             </button>
@@ -326,7 +326,7 @@ export function Collection() {
               </button>
             ))}
           </div>
-          <div role="group" aria-label={t('Familles', 'Families')} className="scrollbar-none mt-2 flex gap-2 overflow-x-auto pb-1">
+          <div role="group" aria-label={t('Familles', 'Families')} className="chip-rail scrollbar-none mt-2 flex gap-2 overflow-x-auto pb-1">
             {cats.map((c) => (
               <button key={c} type="button" className="chip" aria-pressed={cat === c} onClick={() => setCat(cat === c ? null : c)}>
                 {CATEGORIES[c][lang]}

@@ -4,7 +4,7 @@ import { useRef } from 'react'
 import * as THREE from 'three'
 import { anim, useAtelier } from '../store/useAtelier'
 import { useDebug } from '../store/useDebug'
-import { THUMB_MODE } from '../lib/env'
+import { POSTER_MODE, THUMB_MODE } from '../lib/env'
 import { braceletBottom } from '../models/procedural/Bracelet'
 import { WATCH_BY_ID } from '../data/watches'
 
@@ -77,7 +77,7 @@ export function Studio({ high }: { high: boolean }) {
       <directionalLight ref={(l) => void (l && (keys.current[0] = l))} position={[40, 80, 60]} intensity={d.keyLight} color="#fff3e2" />
       <directionalLight ref={(l) => void (l && (keys.current[1] = l))} position={[-30, 40, -90]} intensity={d.keyLight * 0.8} color="#f4efe6" />
       <ambientLight intensity={0.06} />
-      {!THUMB_MODE && <Backdrop />}
+      {!THUMB_MODE && !POSTER_MODE && <Backdrop />}
       <group ref={shadows}>
         <ContactShadows
           key={`${wrist}-${watchId}`}

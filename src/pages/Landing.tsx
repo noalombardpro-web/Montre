@@ -114,7 +114,7 @@ export function Landing({ poster = true }: { poster?: boolean }) {
     <div ref={root} className="relative">
       {poster && <HeroPoster />}
       {/* En-tête */}
-      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between bg-gradient-to-b from-ink via-ink/70 to-transparent px-[var(--gutter)] pb-8 pt-5 md:bg-none md:py-7">
+      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between bg-gradient-to-b from-ink via-ink/70 to-transparent px-[var(--gutter)] pb-8 pt-5 md:from-ink/80 md:via-ink/25 md:py-7">
         <a href="#/" className="flex items-center gap-3" aria-label="Watch Atelier">
           <span className="grid h-8 w-8 place-items-center rounded-full border border-gold/60">
             <span className="h-1.5 w-1.5 rounded-full bg-gold" />
@@ -249,7 +249,7 @@ export function Landing({ poster = true }: { poster?: boolean }) {
 
 function Story({ eyebrow, title, text, align }: { eyebrow: string; title: string; text: string; align: 'left' | 'right' }) {
   return (
-    <div className={`reveal glass-soft max-w-md ${align === 'right' ? 'md:text-right' : ''}`}>
+    <div className={`story reveal glass-soft max-w-md ${align === 'right' ? 'md:text-right' : ''}`}>
       <div className="eyebrow">{eyebrow}</div>
       <h2 className="display mt-5 text-5xl md:text-7xl">{title}</h2>
       <div className={`hairline my-7 w-24 ${align === 'right' ? 'md:ml-auto' : ''}`} />

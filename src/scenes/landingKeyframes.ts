@@ -46,6 +46,22 @@ const ease = (t: number) => t * t * (3 - 2 * t)
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 const lerp3 = (a: V3, b: V3, t: number): V3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
 
+/**
+ * Interpolation en arc (rayon et azimut séparés) : la caméra tourne autour de la montre
+ * au lieu de la traverser en ligne droite lors des grands changements de point de vue.
+ */
+function arc(a: V3, b: V3, t: number): V3 {
+  const ra = Math.hypot(a[0], a[2])
+  const rb = Math.hypot(b[0], b[2])
+  const pa = Math.atan2(a[2], a[0])
+  let d = Math.atan2(b[2], b[0]) - pa
+  if (d > Math.PI) d -= 2 * Math.PI
+  if (d < -Math.PI) d += 2 * Math.PI
+  const r = lerp(ra, rb, t)
+  const phi = pa + d * t
+  return [Math.cos(phi) * r, lerp(a[1], b[1], t), Math.sin(phi) * r]
+}
+
 export function landingPose(p: number, narrow: boolean) {
   const keys = LANDING_KEYS
   let i = 0
@@ -54,7 +70,7 @@ export function landingPose(p: number, narrow: boolean) {
   const b = keys[i + 1]
   const t = ease(Math.min(Math.max((p - a.at) / (b.at - a.at), 0), 1))
   const k = narrow ? MOBILE_DISTANCE : 1
-  const pos = lerp3(a.pos, b.pos, t).map((v) => v * k) as V3
+  const pos = arc(a.pos, b.pos, t).map((v) => v * k) as V3
   return {
     pos,
     target: lerp3(a.target, b.target, t),
