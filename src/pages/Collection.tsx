@@ -65,26 +65,9 @@ function useCountUp(target: number) {
 function Stat({ value, label }: { value: number; label: string }) {
   const n = useCountUp(value)
   return (
-    <div className="bg-ink/70 px-5 py-6 backdrop-blur-sm">
+    <div className="bg-ink/70 px-4 py-3 backdrop-blur-sm">
       <dt className="text-[10px] uppercase tracking-[0.26em] text-muted">{label}</dt>
-      <dd className="display mt-3 text-5xl tabular-nums text-ivory">{n}</dd>
-    </div>
-  )
-}
-
-/** Bandeau défilant des maisons. */
-function Marquee({ items }: { items: string[] }) {
-  const row = [...items, ...items]
-  return (
-    <div aria-hidden className="relative mt-14 overflow-hidden border-y border-line py-5">
-      <div className="coll-marquee-track flex w-max items-center gap-10 whitespace-nowrap font-serif text-3xl uppercase tracking-[0.18em] text-ivory/25">
-        {row.map((n, i) => (
-          <span key={i} className="flex items-center gap-10">
-            {n}
-            <span className="text-gold/70">✦</span>
-          </span>
-        ))}
-      </div>
+      <dd className="display mt-1 text-3xl tabular-nums text-ivory">{n}</dd>
     </div>
   )
 }
@@ -197,7 +180,6 @@ export function Collection() {
 
   const brands = useMemo(() => [...new Set(WATCHES.map((w) => w.brand))], [])
   const cats = useMemo(() => [...new Set(WATCHES.map((w) => w.category))] as Category[], [])
-  const brandNames = useMemo(() => brands.map((b) => BRANDS[b].name), [brands])
 
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -268,9 +250,9 @@ export function Collection() {
       </header>
 
       <div className="relative z-10 px-[var(--gutter)] pb-40">
-        <section className="pb-6 pt-36 md:pt-44">
+        <section className="pb-2 pt-28 md:pt-32">
           <div className="eyebrow">{t('La collection', 'The collection')}</div>
-          <h1 className="display mt-5 text-[clamp(3.6rem,10vw,9.5rem)]">
+          <h1 className="display mt-5 text-[clamp(3rem,6vw,5.5rem)]">
             {t('Garde-temps', 'Timepieces')}
             <span className="block italic text-champagne">{t("d'exception", 'of distinction')}</span>
           </h1>
@@ -280,12 +262,11 @@ export function Collection() {
               `${WATCHES.length} references from ${brands.length} houses. Each watch is rebuilt part by part: turn it, explode it, read how it works and how it is assembled.`,
             )}
           </p>
-          <dl className="mt-12 grid grid-cols-2 gap-px bg-line md:grid-cols-4">
+          <dl className="mt-8 grid grid-cols-4 gap-px overflow-hidden rounded-2xl bg-line md:grid-cols-4">
             {stats.map((s) => (
               <Stat key={s.l} value={s.v} label={s.l} />
             ))}
           </dl>
-          <Marquee items={brandNames} />
         </section>
 
         <section className="sticky top-[73px] z-30 -mx-[var(--gutter)] mt-10 border-y border-line bg-ink/75 px-[var(--gutter)] py-4 backdrop-blur-md">

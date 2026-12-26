@@ -219,7 +219,7 @@ export function ModeBar() {
             if (s.tour) s.startTour(null)
             s.setMode(m.id)
           }}
-          className={`group flex flex-1 items-center justify-center gap-5 whitespace-nowrap px-2 py-2.5 text-[9.5px] uppercase tracking-[0.14em] transition md:min-w-[190px] md:flex-none md:justify-between md:px-4 md:text-left md:text-[10.5px] md:tracking-[0.22em] ${
+          className={`group flex flex-1 items-center justify-center gap-5 whitespace-nowrap px-2 py-2.5 rounded-xl text-[9.5px] uppercase tracking-[0.14em] transition md:min-w-[190px] md:flex-none md:justify-between md:px-4 md:text-left md:text-[10.5px] md:tracking-[0.22em] ${
             mode === m.id && !tour ? 'bg-champagne text-ink' : 'text-muted hover:text-ivory'
           }`}
         >
@@ -250,16 +250,16 @@ export function ExperiencesPanel() {
     { key: 'sound', label: L('Tic-tac', 'Tick-tock'), icon: <IconSound width={15} height={15} />, on: sound, k: 'T', act: () => s().toggle('sound') },
   ]
   return (
-    <div className="glass pointer-events-auto p-1 md:min-w-[190px]">
-      <div className="px-3 pb-1 pt-2 text-[9px] uppercase tracking-[0.3em] text-gold">{L('Découvrir', 'Discover')}</div>
-      <ul className="grid grid-cols-2 gap-0.5 md:grid-cols-1">
+    <div className="glass pointer-events-auto max-w-full p-1 md:min-w-[190px]">
+      <div className="hidden px-3 pb-1 pt-2 text-[9px] md:block uppercase tracking-[0.3em] text-gold">{L('Découvrir', 'Discover')}</div>
+      <ul className="scrollbar-none flex gap-0.5 overflow-x-auto md:flex-col">
         {items.map((it) => (
-          <li key={it.key}>
+          <li key={it.key} className="shrink-0">
             <button
               type="button"
               onClick={it.act}
               aria-pressed={it.on}
-              className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-[10.5px] tracking-[0.06em] transition md:text-[11.5px] ${it.on ? 'bg-white/[0.07] text-champagne' : 'text-ivory/75 hover:text-ivory'}`}
+              className={`flex w-full items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2 text-left text-[10.5px] tracking-[0.06em] transition md:text-[11.5px] ${it.on ? 'bg-white/[0.07] text-champagne' : 'text-ivory/75 hover:text-ivory'}`}
             >
               <span className={it.on ? 'text-champagne' : 'text-gold/80'}>{it.icon}</span>
               <span className="flex-1 truncate">{it.label}</span>

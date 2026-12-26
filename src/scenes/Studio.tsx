@@ -34,12 +34,15 @@ export function Studio({ high }: { high: boolean }) {
   return (
     <>
       <Environment resolution={high ? 512 : 256} frames={1} environmentIntensity={d.envIntensity}>
-        <color attach="background" args={['#060607']} />
+        <color attach="background" args={['#3a3a40']} />
         {/* softbox principale, au-dessus */}
         <Lightformer form="rect" intensity={3.2} color="#fff6ea" position={[0, 6, 2]} rotation-x={Math.PI / 2} scale={[10, 4, 1]} />
         {/* bandes latérales (reflets allongés sur la carrure et les maillons) */}
         <Lightformer form="rect" intensity={2.4} color="#ffffff" position={[-6, 1, 1]} rotation-y={Math.PI / 2} scale={[12, 0.8, 1]} />
         <Lightformer form="rect" intensity={1.8} color="#f3ecdf" position={[6, 0.5, -1]} rotation-y={-Math.PI / 2} scale={[12, 0.6, 1]} />
+        {/* grands diffuseurs : donnent au métal des dégradés au lieu d'aplats noirs */}
+        <Lightformer form="rect" intensity={0.9} color="#e8e6e2" position={[-5, 3, 6]} target={[0, 0, 0]} scale={[5, 7, 1]} />
+        <Lightformer form="rect" intensity={0.6} color="#dfe3ea" position={[6, -1, 5]} target={[0, 0, 0]} scale={[3, 7, 1]} />
         {/* face avant douce */}
         <Lightformer form="rect" intensity={0.35} color="#ffffff" position={[3, 2, 7]} scale={[3, 1.5, 1]} />
         {/* contre-jour chaud */}

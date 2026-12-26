@@ -15,8 +15,8 @@ const COPY = {
   heroEyebrow: { fr: 'Haute horlogerie · Exploration 3D', en: 'Fine watchmaking · 3D exploration' },
   heroTitle: { fr: ["L'art de la", 'décomposition'], en: ['The art of', 'deconstruction'] },
   heroText: {
-    fr: 'Trois montres emblématiques, modélisées pièce par pièce. Faites-les tourner, ouvrez-les, observez battre leur cœur.',
-    en: 'Three iconic watches, modelled part by part. Turn them, open them, watch their heart beat.',
+    fr: '36 montres emblématiques, modélisées pièce par pièce. Faites-les tourner, ouvrez-les, observez battre leur cœur.',
+    en: '36 iconic watches, modelled part by part. Turn them, open them, watch their heart beat.',
   },
   scroll: { fr: 'Faire défiler', en: 'Scroll' },
   caseEyebrow: { fr: '01 — La boîte', en: '01 — The case' },

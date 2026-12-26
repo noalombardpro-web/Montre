@@ -30,7 +30,7 @@ export default function Experience() {
       gl={{ antialias: false, powerPreference: 'high-performance', alpha: THUMB_MODE, stencil: false }}
       camera={{ fov: 30, near: 2, far: 2000, position: [40, 12, 128] }}
       onCreated={({ gl }) => {
-        gl.toneMapping = THUMB_MODE ? THREE.AgXToneMapping : THREE.NoToneMapping
+        gl.toneMapping = THUMB_MODE ? THREE.NeutralToneMapping : THREE.NoToneMapping
         THUMB_MODE ? gl.setClearAlpha(0) : gl.setClearColor('#030304')
       }}
       onPointerMissed={() => {
@@ -40,7 +40,7 @@ export default function Experience() {
       aria-label="Vue 3D interactive de la montre"
       role="img"
     >
-      {!THUMB_MODE && <color attach="background" args={['#08080a']} />}
+      {!THUMB_MODE && <color attach="background" args={['#0d0d10']} />}
       <PerformanceMonitor
         flipflops={3}
         onDecline={() => setDpr((d) => Math.max(1, d - 0.25))}

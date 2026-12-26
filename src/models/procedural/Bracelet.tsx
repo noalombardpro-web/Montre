@@ -219,14 +219,17 @@ function MetalBracelet({
   path: BraceletPath
 }) {
   const layout = LAYOUTS[type]
-  const endLinkLen = 3.6
-  const startDist = endLinkLen
+  const endLinkLen = 8.2
+  const startDist = 3.9
   const usable = path.length - CLASP_HALF - startDist
   const rows = Math.max(2, Math.floor(usable / layout.pitch))
   const pitch = usable / rows
 
   const geos = useDisposable(() => layout.pieces.map((p) => new RoundedBoxGeometry(p.w, p.len, p.h, 3, p.r)), [type])
-  const endGeo = useDisposable(() => new RoundedBoxGeometry(integrated ? 22.4 : DIM.braceletW - 0.4, endLinkLen, 3.6, 3, 0.9), [integrated])
+  // embout en trois segments, dans le prolongement des maillons
+  const endW = integrated ? 22.4 : DIM.braceletW - 0.15
+  const endSide = useDisposable(() => new RoundedBoxGeometry(endW * 0.31, endLinkLen, 3.4, 4, 1), [endW])
+  const endMid = useDisposable(() => new RoundedBoxGeometry(endW * 0.37, endLinkLen + 0.5, 3.1, 4, 1), [endW])
 
   const slots = useMemo(() => {
     const perPiece: Slot[][] = layout.pieces.map(() => [])
@@ -268,7 +271,7 @@ function MetalBracelet({
     endRefs.current.forEach((g, i) => {
       if (!g) return
       const sign = i === 0 ? 1 : -1
-      g.position.set(0, sign * (LUG_END_Y - 0.2 + endLinkLen / 2 + e * 3) - (sign < 0 ? 36 * e : 0), LUG_END_Z - 0.2)
+      g.position.set(0, sign * (LUG_END_Y - 0.6 + e * 6) - (sign < 0 ? 36 * e : 0), LUG_END_Z - 0.2)
     })
   }
 
@@ -312,7 +315,9 @@ function MetalBracelet({
           }}
           rotation={[i === 0 ? -0.22 : 0.22, 0, 0]}
         >
-          <mesh geometry={endGeo} material={m.metalBrushed} castShadow />
+          <mesh geometry={endSide} material={m.metalBrushed} position-x={-endW * 0.345} castShadow />
+          <mesh geometry={endMid} material={twoTone ? m.accent : m.metal} castShadow />
+          <mesh geometry={endSide} material={m.metalBrushed} position-x={endW * 0.345} castShadow />
         </group>
       ))}
     </group>
