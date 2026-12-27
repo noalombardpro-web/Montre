@@ -564,7 +564,8 @@ export function makeDayTexture(names: string[], today: number, R: number, size =
   ctx.fillStyle = '#0d0d0f'
   names.forEach((n, i) => {
     const a = Math.PI / 2 + ((i - today) / 7) * TAU
-    text(ctx, n.toUpperCase(), Math.cos(a) * r, Math.sin(a) * r, { size: 1.55, angle: a - Math.PI / 2, font: SANS, weight: 700, spacing: 0.06 })
+    // les noms longs (WEDNESDAY) sont réduits pour tenir dans le guichet
+    text(ctx, n.toUpperCase(), Math.cos(a) * r, Math.sin(a) * r, { size: Math.min(1.55, (DAY_WIN.w - 0.8) / (n.length * 0.75)), angle: a - Math.PI / 2, font: SANS, weight: 700, spacing: 0.06 })
   })
   return finish(c)
 }
