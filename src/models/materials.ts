@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { DIAL_COLORS, BRACELETS, type WatchConfig, type WatchDef } from '../data/watches'
+import { DIAL_COLORS, BRACELETS, type BrandId, type WatchConfig, type WatchDef } from '../data/watches'
+import { DIAL_BRANDS } from '../data/dialBrands'
 import type { Lang } from '../data/parts'
 import {
   makeBezelTexture,
@@ -68,7 +69,8 @@ let sharedAniso: THREE.DataTexture | null = null
 let sharedBrushed: THREE.Texture | null = null
 let sharedPerlage: ReturnType<typeof deferredTexture> | null = null
 let sharedStripes: ReturnType<typeof deferredTexture> | null = null
-let sharedRotor: THREE.Texture | null = null
+/** Masse oscillante gravée au nom de la maison : une texture par marque. */
+const rotors = new Map<BrandId, THREE.Texture>()
 
 function metalMat(color: string, rough: number, brushed: boolean) {
   const m = new THREE.MeshPhysicalMaterial({
@@ -118,6 +120,7 @@ export function createMaterials(watch: WatchDef, cfg: WatchConfig, high: boolean
         size: high ? 2048 : 1024,
         style,
         layout,
+        brand: DIAL_BRANDS[watch.brand],
       }),
     { color: dc.base },
   )
@@ -306,16 +309,18 @@ export function createMaterials(watch: WatchDef, cfg: WatchConfig, high: boolean
     specularIntensity: 1,
     ior: 1.77,
   })
-  if (!sharedRotor) {
-    const d = deferredTexture(() => makeRotorTexture(DIM.movementR), { color: '#b9bcc2' })
-    sharedRotor = d.tex
+  let rotorTex = rotors.get(watch.brand)
+  if (!rotorTex) {
+    const d = deferredTexture(() => makeRotorTexture(DIM.movementR, DIAL_BRANDS[watch.brand]), { color: '#b9bcc2' })
+    rotorTex = d.tex
+    rotors.set(watch.brand, rotorTex)
     enqueue(d.job)
     // UV en mm ; miroir horizontal car la face visible du rotor est côté fond (z négatif)
-    sharedRotor.repeat.set(-1 / (2 * DIM.movementR), 1 / (2 * DIM.movementR))
-    sharedRotor.offset.set(0.5, 0.5)
+    rotorTex.repeat.set(-1 / (2 * DIM.movementR), 1 / (2 * DIM.movementR))
+    rotorTex.offset.set(0.5, 0.5)
   }
   const rotor = new THREE.MeshPhysicalMaterial({
-    map: sharedRotor,
+    map: rotorTex,
     color: gold ? '#f0cf8a' : '#ffffff',
     metalness: 1,
     roughness: 0.26,

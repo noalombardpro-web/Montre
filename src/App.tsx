@@ -12,7 +12,7 @@ import { TickSound } from './components/ui/TickSound'
 // Le moteur 3D (three + R3F + postprocessing) est chargé à part : la page s'affiche immédiatement.
 // Les polices des cadrans doivent être prêtes avant de dessiner les textures.
 const Experience = lazy(async () => {
-  await Promise.all(['600 40px "Bodoni Moda Variable"', '600 40px "Instrument Sans Variable"'].map((f) => document.fonts.load(f).catch(() => null)))
+  await Promise.all(['600 40px "Bodoni Moda Variable"', '600 40px "Instrument Sans Variable"', '600 40px "EB Garamond Variable"', 'italic 600 40px "EB Garamond Variable"', '700 40px "UnifrakturCook"'].map((f) => document.fonts.load(f).catch(() => null)))
   return import('./scenes/Experience')
 })
 const Collection = lazy(() => import('./pages/Collection').then((m) => ({ default: m.Collection })))

@@ -2,6 +2,9 @@
 @import '@fontsource-variable/bodoni-moda/opsz.css';
 @import '@fontsource-variable/bodoni-moda/opsz-italic.css';
 @import '@fontsource-variable/instrument-sans';
+@import '@fontsource-variable/eb-garamond';
+@import '@fontsource-variable/eb-garamond/wght-italic.css';
+@import '@fontsource/unifrakturcook';
 
 /*
  * Deux ambiances : l'établi (graphite, pour la 3D) et la page imprimée (.paper, gris porcelaine).

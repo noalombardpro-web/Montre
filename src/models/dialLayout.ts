@@ -45,14 +45,13 @@ export function dialLayout(s: WatchStyle): DialLayout {
   if (date && date.angle === 0) skipHours.add(3)
   if (s.day) skipHours.add(0)
   const somethingAt6 = subdials.some((d) => d.y < -5 && Math.abs(d.x) < 1) || !!moon
-  const somethingAt12 = s.day || subdials.some((d) => d.y > 5 && Math.abs(d.x) < 1)
   return {
     subdials,
     date,
     day: !!s.day,
     moon,
     skipHours,
-    topY: somethingAt12 ? 2.6 : s.chrono === 'tri' ? 9.4 : 7.3,
+    topY: s.chrono === 'tri' && s.indices === 'short' ? 8.5 : 7.2,
     bottomY: s.chrono === 'tri' ? -11.4 : somethingAt6 ? -2.6 : -5.4,
   }
 }

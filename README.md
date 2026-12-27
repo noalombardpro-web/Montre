@@ -4,7 +4,7 @@ Visualiseur 3D interactif de montres de prestige : **36 références réelles de
 
 Le site raconte chaque montre (naissance, créateur, dessin, chronologie, versions, prix indicatif), chaque maison (fondateur, ville, pays) et la fabrication, avec un globe 3D des villes horlogères.
 
-> **Marques et modèles.** Les noms de marques, de modèles et les références sont cités à titre descriptif (usage nominatif) pour identifier les montres interprétées. Les modèles 3D sont des **interprétations procédurales** : aucun logo, aucune couronne, aucune marque figurative ni désignation déposée n'est reproduit sur les cadrans (impression générique « ATELIER »). Projet non affilié aux fabricants ; données techniques indicatives.
+> **Marques et modèles.** Projet d'exposition personnel et non commercial. Les noms de marques, de modèles et les mentions sont imprimés sur les cadrans, avec des emblèmes simplifiés dessinés par le code. Ils appartiennent à leurs propriétaires ; le projet n'est affilié à aucune maison. Données techniques indicatives.
 
 ---
 
@@ -160,7 +160,7 @@ Ajouter une entrée dans `WATCHES` (`src/data/watches.ts`) :
   style: {
     diameter: 42, indices: 'dive', hands: 'sword', pattern: 'waves', lugs: 'classic',
     date: true, gmt: false, chrono: undefined, smallSeconds: false, moonphase: false,
-    print: { top: ['AUTOMATIC'], bottom: ['300 m'] },   // textes génériques, jamais de marque
+    print: { top: ['CO-AXIAL'], bottom: ['~Seamaster', '300 m'] },   // « ~ » : italique ; la marque est ajoutée d'office
   },
   bezels: [B.dive('blue', 'Céramique bleue', 'Blue ceramic', '#14295a')],
   dials: ['blue', 'black'], bracelets: ['oyster', 'rubber-blue'], metals: ['steel', 'titanium'],
@@ -209,8 +209,8 @@ Lien d'évitement, `lang` dynamique FR/EN, rôles ARIA (radiogroups pour modes/o
 
 ## Choix & hypothèses
 
-- **Modèles 100 % procéduraux.** Recherche préalable de GLB libres : les modèles trouvés sont soit des maillages uniques générés par IA (pièces non séparées), soit des mouvements isolés sous licence d'attribution sans boîte/cadran cohérents, soit payants ou soumis à compte. Aucun ne fournit une montre complète **et** un calibre en pièces nommées. Les montres sont donc générées par le code (révolutions de profils congés, lunettes cannelées/crantées par modulation, engrenages à denture et croisillons, échappement à dents « club », spiral en tube, bracelets instanciés sur une super-ellipse), ce qui garantit l'absence de marque déposée, un poids nul en téléchargement et des pièces parfaitement nommées. Le pipeline GLB (export, compression, chargement) est néanmoins complet et testé.
-- **Marques réelles, cadrans neutres.** À la demande, le catalogue utilise les vrais noms de marques, modèles et références (usage descriptif). Les cadrans restent volontairement neutres : aucun logo, couronne, ni désignation déposée (« Oyster Perpetual », « Cosmograph », « Co-Axial », « Spring Drive »…) n'est imprimé — uniquement « ATELIER » et des mentions génériques (« Automatic », « 300 m », « Tachymètre »). Si vous disposez des droits, les impressions se règlent dans `style.print`.
+- **Modèles 100 % procéduraux.** Recherche préalable de GLB libres : les modèles trouvés sont soit des maillages uniques générés par IA (pièces non séparées), soit des mouvements isolés sous licence d'attribution sans boîte/cadran cohérents, soit payants ou soumis à compte. Aucun ne fournit une montre complète **et** un calibre en pièces nommées. Les montres sont donc générées par le code (révolutions de profils congés, lunettes cannelées/crantées par modulation, engrenages à denture et croisillons, échappement à dents « club », spiral en tube, bracelets instanciés sur une super-ellipse), ce qui garantit un poids nul en téléchargement et des pièces parfaitement nommées. Le pipeline GLB (export, compression, chargement) est néanmoins complet et testé.
+- **Cadrans signés.** La signature de chaque maison (nom, police, emblème) est dans `src/data/dialBrands.ts`, les textes propres au modèle dans `style.print`. Les polices sont des équivalents libres, pas les logotypes officiels.
 - **Fidélité.** Chaque montre est une interprétation à partir de quelques paramètres : proportions, finitions et mouvements (tous représentés par un même calibre automatique générique) ne sont pas des reproductions exactes.
 - **Studio procédural** plutôt qu'un HDRI externe : reflets contrôlés, aucune dépendance réseau.
 - **Canvas unique** partagé landing/atelier pour des transitions 3D continues ; routage par hash pour un hébergement statique sans configuration.

@@ -52,8 +52,8 @@ export function SiteFooter() {
         <div className="max-w-[70ch] space-y-3">
           <p>
             {t(
-              "Projet personnel de passionné, sans lien avec les marques citées. Les montres sont des interprétations 3D, sans logo. Les prix sont des ordres de grandeur en euros, relevés fin 2026 : ils changent souvent et varient selon les pays.",
-              'A personal enthusiast project, unaffiliated with the brands mentioned. The watches are 3D interpretations without logos. Prices are euro orders of magnitude, gathered in late 2026: they change often and vary by country.',
+              "Projet personnel de passionné, sans lien avec les marques citées. Les montres sont des interprétations 3D. Les marques appartiennent à leurs propriétaires. Les prix sont des ordres de grandeur en euros, relevés fin 2026 : ils changent souvent et varient selon les pays.",
+              'A personal enthusiast project, unaffiliated with the brands mentioned. The watches are 3D interpretations. Trademarks belong to their owners. Prices are euro orders of magnitude, gathered in late 2026: they change often and vary by country.',
             )}
           </p>
           <p>{t('Cartes : Natural Earth, domaine public.', 'Maps: Natural Earth, public domain.')}</p>
