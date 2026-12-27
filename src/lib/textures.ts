@@ -3,8 +3,8 @@ import type { DialPattern, WatchStyle } from '../data/watches'
 import { DATE_WIN, DAY_WIN, hourPos, numeralBlocked, type DialLayout } from '../models/dialLayout'
 
 const TAU = Math.PI * 2
-const SERIF = '"Cormorant Garamond", "Times New Roman", serif'
-const SANS = '"Inter Variable", "Helvetica Neue", Arial, sans-serif'
+const SERIF = '"Bodoni Moda Variable", "Times New Roman", serif'
+const SANS = '"Instrument Sans Variable", "Helvetica Neue", Arial, sans-serif'
 
 function canvas(size: number) {
   const c = document.createElement('canvas')
@@ -38,6 +38,12 @@ function text(
   ctx.textBaseline = 'middle'
   if (opts.spacing) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${opts.spacing * 100}px`
   ctx.fillText(str, 0, 0)
+  // les déliés de la Didone disparaissent à l'échelle du cadran : on les épaissit
+  if (opts.font === SERIF) {
+    ctx.strokeStyle = ctx.fillStyle
+    ctx.lineWidth = opts.size * 3
+    ctx.strokeText(str, 0, 0)
+  }
   ctx.restore()
 }
 
@@ -535,8 +541,8 @@ export function makeBezelTexture(o: { style: InsertStyle; base: string; base2?: 
       ctx.lineTo(Math.cos(a) * (R - band * 0.16), Math.sin(a) * (R - band * 0.16))
       ctx.stroke()
     }
-    arcText(ctx, 'TACHYMÈTRE', mid - band * 0.1, clock(0.88), band * 0.3, band * 0.07, SANS, 600)
-    arcText(ctx, 'UNITÉS PAR HEURE', mid - band * 0.1, clock(0.5), band * 0.24, band * 0.05, SANS, 500, true)
+    // seul arc sans graduation : entre 60 et 400
+    arcText(ctx, 'TACHYMÈTRE', mid - band * 0.12, clock(0.078), band * 0.24, band * 0.03, SANS, 600)
   }
   return finish(c)
 }
@@ -605,38 +611,74 @@ export function makeMoonTexture(R: number, orbit: number, size = 1024) {
 }
 
 /** Grain de cuir / caoutchouc / toile (bumpMap). */
-export function makeStrapGrain(kind: 'leather' | 'rubber' | 'canvas', size = 512) {
+export function makeStrapGrain(kind: 'leather' | 'rubber' | 'canvas', size = 1024) {
+  // une tuile = 20 × 20 mm de bracelet ; sert à la fois de relief et de teinte
   const { c, ctx } = canvas(size)
-  ctx.fillStyle = '#808080'
-  ctx.fillRect(0, 0, size, size)
+  const mm = size / 20
   if (kind === 'leather') {
-    // écailles d'alligator : cellules irrégulières
-    for (let i = 0; i < 220; i++) {
-      const x = Math.random() * size
-      const y = Math.random() * size
-      const w = 18 + Math.random() * 30
-      const h = 14 + Math.random() * 22
-      ctx.fillStyle = `rgba(255,255,255,${0.15 + Math.random() * 0.2})`
-      ctx.beginPath()
-      ctx.ellipse(x, y, w / 2, h / 2, Math.random() * 0.4, 0, TAU)
-      ctx.fill()
-      ctx.strokeStyle = 'rgba(0,0,0,0.55)'
-      ctx.lineWidth = 2.5
-      ctx.stroke()
-    }
+    // alligator : grandes écailles carrées au centre, plus petites et rondes vers les bords
+    ctx.fillStyle = '#6e6e6e'
+    ctx.fillRect(0, 0, size, size)
+    const cols = [1.3, 1.6, 2.1, 3.1, 3.8, 3.1, 2.1, 1.6, 1.3]
+    let x = 0
+    cols.forEach((w, k) => {
+      const edge = Math.abs(k - 4) / 4
+      const n = Math.round(20 / (4 - edge * 2.2))
+      const h = 20 / n
+      const phase = (k % 2) * h * 0.5
+      for (let i = -1; i <= n; i++) {
+        const jx = (Math.random() - 0.5) * 0.12
+        const g = 0.13
+        const X0 = (x + g + jx) * mm
+        const Y0 = (i * h + phase + g) * mm
+        const W = (w - 2 * g) * mm
+        const H = (h - 2 * g) * mm
+        const shade = 205 + ((i + n) % n % 3) * 14
+        const grad = ctx.createRadialGradient(X0 + W / 2, Y0 + H / 2, 0, X0 + W / 2, Y0 + H / 2, Math.max(W, H) * 0.62)
+        grad.addColorStop(0, `rgb(${shade + 20},${shade + 20},${shade + 20})`)
+        grad.addColorStop(0.75, `rgb(${shade},${shade},${shade})`)
+        grad.addColorStop(1, '#8c8c8c')
+        ctx.fillStyle = grad
+        ctx.beginPath()
+        ctx.roundRect(X0, Y0, W, H, Math.min(W, H) * (0.22 + edge * 0.28))
+        ctx.fill()
+      }
+      x += w
+    })
   } else if (kind === 'canvas') {
-    for (let i = 0; i < size; i += 4) {
-      ctx.fillStyle = i % 8 ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.25)'
-      ctx.fillRect(0, i, size, 2)
-      ctx.fillRect(i, 0, 2, size)
-    }
+    ctx.fillStyle = '#8a8a8a'
+    ctx.fillRect(0, 0, size, size)
+    const n = 40
+    const s = size / n
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < n; j++) {
+        const over = (i + j) % 2 === 0
+        const v = over ? 235 : 185
+        ctx.fillStyle = `rgb(${v},${v},${v})`
+        ctx.beginPath()
+        if (over) ctx.roundRect(i * s, j * s + s * 0.14, s, s * 0.72, s * 0.3)
+        else ctx.roundRect(i * s + s * 0.14, j * s, s * 0.72, s, s * 0.3)
+        ctx.fill()
+      }
   } else {
-    for (let i = 0; i < size; i += 16) {
-      ctx.fillStyle = 'rgba(0,0,0,0.35)'
-      ctx.fillRect(0, i, size, 3)
+    // caoutchouc : deux gorges longitudinales, grain très fin
+    ctx.fillStyle = '#e6e6e6'
+    ctx.fillRect(0, 0, size, size)
+    for (let i = 0; i < 9000; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.05)'
+      ctx.fillRect(Math.random() * size, Math.random() * size, 2, 2)
+    }
+    for (const x of [6.2, 13.8]) {
+      const g = ctx.createLinearGradient((x - 0.7) * mm, 0, (x + 0.7) * mm, 0)
+      g.addColorStop(0, 'rgba(60,60,60,0)')
+      g.addColorStop(0.35, 'rgba(60,60,60,1)')
+      g.addColorStop(0.65, 'rgba(60,60,60,1)')
+      g.addColorStop(1, 'rgba(60,60,60,0)')
+      ctx.fillStyle = g
+      ctx.fillRect((x - 0.7) * mm, 0, 1.4 * mm, size)
     }
   }
-  const t = finish(c, false, 4)
+  const t = finish(c, false, 8)
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   return t
 }

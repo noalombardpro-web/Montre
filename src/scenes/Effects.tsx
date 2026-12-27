@@ -1,11 +1,11 @@
-import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing'
+import { Bloom, EffectComposer, ToneMapping } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
 import { useFrame } from '@react-three/fiber'
 import { useDebug } from '../store/useDebug'
 import { useAtelier } from '../store/useAtelier'
-import { POSTER_MODE, THUMB_MODE } from '../lib/env'
+import { THUMB_MODE } from '../lib/env'
 
-/** Post-traitement : bloom léger (indices luminescents), tonemapping AgX, vignettage. */
+/** Post-traitement : bloom léger (indices luminescents), tonemapping neutre. */
 export function Effects({ high }: { high: boolean }) {
   const d = useDebug()
   const night = useAtelier((s) => s.night)
@@ -14,7 +14,6 @@ export function Effects({ high }: { high: boolean }) {
     <EffectComposer multisampling={high ? 4 : 0} enableNormalPass={false}>
       <Bloom mipmapBlur intensity={night ? d.bloom : d.bloom * 0.2} luminanceThreshold={night ? d.bloomThreshold : 1.1} luminanceSmoothing={0.15} radius={0.7} />
       <ToneMapping mode={ToneMappingMode.NEUTRAL} />
-      <Vignette eskil={false} offset={0.28} darkness={POSTER_MODE ? 0 : d.vignette} />
     </EffectComposer>
   )
 }

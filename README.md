@@ -2,13 +2,7 @@
 
 Visualiseur 3D interactif de montres de prestige : **36 références réelles de 16 maisons** (Rolex, Patek Philippe, Audemars Piguet, Vacheron Constantin, Omega, Tudor, IWC, Breitling, Zenith, Jaeger-LeCoultre, A. Lange & Söhne, Grand Seiko, Blancpain, Breguet, Cartier, TAG Heuer), **vue éclatée**, **montage pas à pas**, **trajet de l'énergie** dans le calibre, explications pièce par pièce, quiz, mode nuit, vue en coupe, tic-tac sonore, configurateur et comparateur.
 
-| Landing | Royal Oak | Montage pas à pas | Trajet de l'énergie |
-| --- | --- | --- | --- |
-| ![](docs/screenshots/landing-hero-desktop.webp) | ![](docs/screenshots/atelier-royal-oak-desktop.webp) | ![](docs/screenshots/tour-assembly-desktop.webp) | ![](docs/screenshots/tour-energy-desktop.webp) |
-
-| Collection | Day-Date | Mode nuit | Vue en coupe |
-| --- | --- | --- | --- |
-| ![](docs/screenshots/collection-desktop.webp) | ![](docs/screenshots/day-date-desktop.webp) | ![](docs/screenshots/night-desktop.webp) | ![](docs/screenshots/cutaway-desktop.webp) |
+Le site raconte chaque montre (naissance, créateur, dessin, chronologie, versions, prix indicatif), chaque maison (fondateur, ville, pays) et la fabrication, avec un globe 3D des villes horlogères.
 
 > **Marques et modèles.** Les noms de marques, de modèles et les références sont cités à titre descriptif (usage nominatif) pour identifier les montres interprétées. Les modèles 3D sont des **interprétations procédurales** : aucun logo, aucune couronne, aucune marque figurative ni désignation déposée n'est reproduit sur les cadrans (impression générique « ATELIER »). Projet non affilié aux fabricants ; données techniques indicatives.
 
@@ -35,13 +29,16 @@ Node ≥ 20. Déploiement : `dist/` est statique (routage par hash, aucune réé
 | `npm run optimize` | Compresse les GLB de `public/models/` (dedup, instancing, prune, weld, textures WebP ≤ 2048, **Meshopt**). Échoue si un modèle dépasse 8 Mo |
 | `npm run poster` | Regénère l'image de façade du hero (`public/poster.webp`) depuis le rendu 3D réel |
 | `npm run thumbs` | Rend les 36 vignettes de la collection avec le moteur 3D (fond transparent) dans `public/thumbs/` — nécessite `npm run dev` (≈ 1 min par montre) |
+| `node scripts/make-scenes.mjs` | Regénère les visuels de fabrication (`public/making/`) — nécessite `npm run dev` |
+| `node scripts/make-geo.mjs` | Regénère les données du globe (`src/data/geo.json`, Natural Earth) |
+| `npm run check:content` | Vérifie que chaque montre et chaque maison a son contenu |
 | `npm run test:smoke` | Test end-to-end Playwright desktop + mobile (navigation, modes, fiches à onglets, isolation, configurateur, tour de poignet, visites guidées, quiz, nuit, coupe, collection, comparateur, capture PNG, erreurs JS) — nécessite `npm run preview` |
 | `npm run test:visual` | Captures Playwright desktop + mobile dans `docs/screenshots/` |
 | `npm run lighthouse` | Audit Lighthouse desktop + mobile du build |
 
 Paramètres d'URL utiles : `?q=low` / `?q=high` (force la qualité), `?source=glb` (charge `public/models/<id>.glb` s'il existe — à générer avec `npm run export:glb` puis `npm run optimize` — sinon repli automatique sur le procédural), `?debug` (panneau Leva, dev uniquement), `?poster` (rendu sans interface).
 
-Routes : `#/` landing · `#/collection` collection · `#/atelier/<id>` atelier · `#/atelier/<id>/<cadran>.<lunette>.<bracelet>.<métal>` configuration partagée (bouton « Partager »).
+Routes : `#/` accueil · `#/collection` montres · `#/montre/<id>` histoire d’une montre · `#/maisons` globe · `#/maison/<maison>` · `#/atelier/<id>` atelier · `#/atelier/<id>/<cadran>.<lunette>.<bracelet>.<métal>` configuration partagée.
 
 ---
 
@@ -50,9 +47,9 @@ Routes : `#/` landing · `#/collection` collection · `#/atelier/<id>` atelier �
 ### Collection
 
 - **Vignettes 3D** : chaque référence est rendue avec le même moteur que l'atelier (fond transparent, cadrage identique). Régénération : `npm run thumbs`.
-- **Fond animé** : aurores dorées et bleutées, grille en dérive, grain et balayage lumineux (désactivés si « réduire les animations » est activé).
+- **Pages éditoriales** : contenu dans `src/data/stories.ts`, `houses.ts` et `craft.ts` (FR/EN), vérifié par `npm run check:content`. Les prix sont des ordres de grandeur.
 - **36 références** réelles décrites par un style paramétrique (diamètre, index, aiguilles, motif de cadran, lunette, complications) : Submariner, GMT-Master II, Daytona, Datejust, Day-Date, Explorer, Nautilus, Aquanaut, Calatrava, Royal Oak, Overseas, Speedmaster, Seamaster, Black Bay 58, Pelagos, Mark XX, Portugieser, Navitimer, Chronomaster, Master Ultra Thin Moon, Saxonia, Snowflake, Fifty Fathoms, Classique, Ballon Bleu, Carrera…
-- **Page Collection** : recherche (marque, modèle, référence, calibre), filtres par maison et par famille, tri (maison, année, diamètre, étanchéité), vignettes vectorielles générées depuis le style, **comparateur** côte à côte (2–3 montres, meilleures valeurs en évidence).
+- **Page Montres** : recherche (marque, modèle, référence, calibre, créateur), filtres par maison et famille, tri (maison, année de naissance, prix, diamètre, étanchéité), **comparateur** de 2 à 3 montres.
 - Dans l'atelier : tiroir de sélection (recherche, groupé par maison), modèle précédent / suivant, lien de configuration partageable.
 
 ### Rendu paramétrique
@@ -63,7 +60,7 @@ Routes : `#/` landing · `#/collection` collection · `#/atelier/<id>` atelier �
 - Lunettes : cannelée, lisse, fine, **Clous de Paris**, plongée 60 min, tachymètre, **GMT bicolore 24 h**, 24 h acier gravé, **règle à calcul**, **octogonale à 8 vis**, octogone adouci, **six pans**.
 - Complications : date (à 3 h ou 4 h 30, avec loupe), **jour en toutes lettres**, chronographe 3 ou 2 compteurs, **aiguille GMT (UTC)**, petite seconde, **phases de lune réelles** (calculées en temps réel), trotteuse glissante pour le Spring Drive.
 - Boîtiers : cornes classiques ou **intégrées** (épaulement continu), protège-couronne, poussoirs ; diamètre réel de 36 à 45 mm.
-- Bracelets **agrandis et dimensionnés au tour de poignet** (150–220 mm, curseur dans le configurateur) : trois rangs, cinq rangs, Président, intégré en H, **cuir alligator cousu** (surpiqûres instanciées, passant, boucle ardillon), caoutchouc, toile de voile.
+- Bracelets dimensionnés au tour de poignet (150 à 220 mm) : trois rangs, cinq rangs, cinq rangs à filets, Président, intégrés (Royal Oak, Nautilus, Overseas), cuir cousu, caoutchouc, toile, avec boucles déployante, papillon ou ardillon.
 - Métaux : acier, titane, or jaune, or rose, or gris, platine, bicolores jaune et rose.
 
 ### Comprendre et apprendre
@@ -76,14 +73,14 @@ Routes : `#/` landing · `#/collection` collection · `#/atelier/<id>` atelier �
 - **Vue en coupe** : plan de découpe réglable qui tranche boîtier, cadran et mouvement.
 - **Tic-tac** synthétisé (Web Audio) à la cadence du balancier, ralenti compris (silencieux pour le Spring Drive).
 
-- **Viewer 3D** — caméra à inertie douce (camera-controls), zoom borné, rotation automatique après inactivité, studio d'éclairage procédural (lightformers, aucun HDRI à télécharger), ombres de contact, PBR : acier 904L, or jaune, or rose, bicolore, céramique, cadrans laqués ou **soleillés** (carte d'anisotropie radiale), verre saphir **transmissif** (IOR 1,77), bloom léger sur la luminescence, tonemapping AgX.
+- **Viewer 3D** — caméra à inertie douce (camera-controls), zoom borné, rotation automatique après inactivité, studio d'éclairage procédural (lightformers, aucun HDRI à télécharger), ombres de contact, PBR : acier 904L, or jaune, or rose, bicolore, céramique, cadrans laqués ou **soleillés** (carte d'anisotropie radiale), verre saphir **transmissif** (IOR 1,77), bloom léger sur la luminescence, tonemapping neutre.
 - **Vue éclatée** — slider 0 → 100 % (+ mode Éclaté et scroll sur la landing). Chaque pièce suit son vecteur d'explosion (`parts.json`) avec easing et **stagger** séquentiel ; les maillons du bracelet s'écartent un à un ; **lignes de liaison** pointillées entre position assemblée et éclatée.
 - **Hotspots & fiches** — points cliquables ancrés aux pièces (masqués quand ils passent derrière la montre), vol de caméra vers la pièce, panneau FR/EN : nom, matériau (suit le métal configuré), rôle, description, anecdote. **Isolation** (les autres pièces deviennent translucides), mode **Rayons X** (shader Fresnel) et **fil de fer**, nomenclature complète accessible au clavier.
 - **Mouvement vivant** — aiguilles à l'heure réelle, trotteuse à 8 pas/s (28 800 alt/h), balancier à 4 Hz, spiral qui « respire », échappement qui avance d'1/30 de tour par alternance, ancre qui bascule, rouage et rotor animés ; ralenti ×1/8 ; chronographe qui démarre en mode Mouvement (Daytona).
 - **Configurateur** — cadran (noir, bleu, vert, champagne), lunette (cannelée/lisse, céramique noire/bleue/verte, tachymètre céramique/métal), bracelet trois rangs / cinq rangs, métal (acier, or jaune, or rose, bicolore).
 - **Catalogue** — 3 modèles, transition 3D glissée/pivotée entre eux (GSAP).
 - **Modes** — Normal / Éclaté / Mouvement / Rayons X, raccourcis clavier, **capture PNG**.
-- **Landing scrollytelling** — hero 3D → la boîte → éclatement au scroll → le calibre vu par le fond → collection.
+- **Accueil** : récit 3D au défilement (boîte, vue éclatée, calibre), chronologie, globe, fondateurs, fabrication, sélection de montres.
 
 ### Raccourcis clavier (atelier)
 

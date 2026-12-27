@@ -55,13 +55,13 @@ export function TopBar() {
         className="pointer-events-auto flex items-center gap-3"
         aria-label={`Watch Atelier — ${t('back', lang)}`}
       >
-        <span className="grid h-8 w-8 place-items-center rounded-full border border-gold/60">
-          <span className="h-1.5 w-1.5 rounded-full bg-gold" />
+        <span className="grid h-8 w-8 place-items-center rounded-full border border-accent/60">
+          <span className="h-1.5 w-1.5 rounded-full bg-accent" />
         </span>
-        <span className="hidden font-serif text-xl tracking-[0.18em] text-ivory lg:inline">WATCH ATELIER</span>
+        <span className="hidden font-serif text-xl text-fg lg:inline">Watch Atelier</span>
       </a>
       <div className="glass pointer-events-auto flex min-w-0 items-center">
-        <button type="button" onClick={() => step(-1)} className="p-2.5 text-muted hover:text-ivory" aria-label={lang === 'fr' ? 'Modèle précédent' : 'Previous model'}>
+        <button type="button" onClick={() => step(-1)} className="p-2.5 text-muted hover:text-fg" aria-label={lang === 'fr' ? 'Modèle précédent' : 'Previous model'}>
           <IconArrow dir="left" width={14} height={14} />
         </button>
         <button
@@ -70,20 +70,20 @@ export function TopBar() {
           className="flex min-w-0 items-center gap-3 border-x border-line px-3 py-2 text-left hover:bg-white/[0.03] md:px-4"
           aria-haspopup="dialog"
         >
-          <IconGrid width={14} height={14} className="shrink-0 text-gold" />
+          <IconGrid width={14} height={14} className="shrink-0 text-accent" />
           <span className="min-w-0">
-            <span className="block truncate text-[9px] uppercase tracking-[0.26em] text-gold">{BRANDS[w.brand].name}</span>
-            <span className="block max-w-[46vw] truncate font-serif text-[15px] text-ivory md:max-w-[28vw]">{w.name}</span>
+            <span className="block truncate text-xs text-accent">{BRANDS[w.brand].name}</span>
+            <span className="block max-w-[46vw] truncate font-serif text-[15px] text-fg md:max-w-[28vw]">{w.name}</span>
           </span>
         </button>
-        <button type="button" onClick={() => step(1)} className="p-2.5 text-muted hover:text-ivory" aria-label={lang === 'fr' ? 'Modèle suivant' : 'Next model'}>
+        <button type="button" onClick={() => step(1)} className="p-2.5 text-muted hover:text-fg" aria-label={lang === 'fr' ? 'Modèle suivant' : 'Next model'}>
           <IconArrow width={14} height={14} />
         </button>
       </div>
       <div className="pointer-events-auto flex items-center gap-1">
         <a
           href="#/collection"
-          className="hidden px-2 py-2 text-[10.5px] uppercase tracking-[0.24em] text-muted hover:text-ivory md:block"
+          className="hidden px-2 py-2 text-xs text-muted hover:text-fg md:block"
           onClick={(e) => {
             e.preventDefault()
             navigate('collection')
@@ -93,13 +93,13 @@ export function TopBar() {
         </a>
         <button
           type="button"
-          className="px-2 py-2 text-[10.5px] tracking-[0.24em] text-muted hover:text-ivory"
+          className="px-2 py-2 text-xs text-muted hover:text-fg"
           onClick={() => useAtelier.getState().setLang(lang === 'fr' ? 'en' : 'fr')}
           aria-label={lang === 'fr' ? 'EN — Switch to English' : 'FR — Passer en français'}
         >
           {lang === 'fr' ? 'EN' : 'FR'}
         </button>
-        <button type="button" className="hidden p-2 text-muted hover:text-ivory md:block" onClick={() => useAtelier.getState().toggle('helpOpen')} aria-label={t('shortcuts', lang)}>
+        <button type="button" className="hidden p-2 text-muted hover:text-fg md:block" onClick={() => useAtelier.getState().toggle('helpOpen')} aria-label={t('shortcuts', lang)}>
           <IconKeyboard />
         </button>
       </div>
@@ -129,7 +129,7 @@ export function ModelDrawer() {
   if (!open) return null
   const L = (fr: string, en: string) => (lang === 'fr' ? fr : en)
   return (
-    <div role="dialog" aria-modal="true" aria-label={L('Choisir un modèle', 'Choose a model')} className="pointer-events-auto fixed inset-0 z-[55] bg-ink/60 backdrop-blur-sm" onClick={() => useAtelier.getState().set({ drawerOpen: false })}>
+    <div role="dialog" aria-modal="true" aria-label={L('Choisir un modèle', 'Choose a model')} className="pointer-events-auto fixed inset-0 z-[55] bg-surface/60 backdrop-blur-sm" onClick={() => useAtelier.getState().set({ drawerOpen: false })}>
       <aside className="glass absolute inset-y-0 left-0 flex w-full max-w-[420px] flex-col" style={{ animation: 'drawerIn .6s var(--ease-lux)' }} onClick={(e) => e.stopPropagation()}>
         <style>{`@keyframes drawerIn{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}`}</style>
         <div className="flex items-center justify-between border-b border-line p-5">
@@ -139,7 +139,7 @@ export function ModelDrawer() {
               {WATCHES.length} {L('montres', 'watches')}
             </div>
           </div>
-          <button type="button" onClick={() => useAtelier.getState().set({ drawerOpen: false })} aria-label={t('close', lang)} className="-m-2 p-2 text-muted hover:text-ivory">
+          <button type="button" onClick={() => useAtelier.getState().set({ drawerOpen: false })} aria-label={t('close', lang)} className="-m-2 p-2 text-muted hover:text-fg">
             <IconClose />
           </button>
         </div>
@@ -149,14 +149,14 @@ export function ModelDrawer() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={L('Rechercher une marque, un modèle…', 'Search a brand, a model…')}
-            className="w-full bg-transparent py-1.5 text-sm text-ivory outline-none placeholder:text-muted/70"
+            className="w-full bg-transparent py-1.5 text-sm text-fg outline-none placeholder:text-muted/70"
             aria-label={L('Rechercher', 'Search')}
           />
         </div>
         <div className="flex-1 overflow-y-auto p-3">
           {groups.map(([brand, list]) => (
             <section key={brand} className="mb-3">
-              <h3 className="px-2 py-2 text-[9.5px] uppercase tracking-[0.3em] text-gold">
+              <h3 className="px-2 py-2 text-xs text-accent">
                 {BRANDS[brand].name} <span className="text-muted/70">· {BRANDS[brand].founded}</span>
               </h3>
               <ul>
@@ -173,8 +173,8 @@ export function ModelDrawer() {
                     >
                       <WatchImage def={w} size={34} className="h-[34px] w-[34px] shrink-0" />
                       <span className="min-w-0 flex-1">
-                        <span className={`block truncate font-serif text-[17px] ${w.id === watchId ? 'text-champagne' : 'text-ivory'}`}>{w.name}</span>
-                        <span className="block truncate text-[10.5px] text-muted">
+                        <span className={`block truncate font-serif text-[17px] ${w.id === watchId ? 'text-accent' : 'text-fg'}`}>{w.name}</span>
+                        <span className="block truncate text-xs text-muted">
                           {w.reference} · {CATEGORIES[w.category][lang]} · {w.style.diameter} mm
                         </span>
                       </span>
@@ -193,7 +193,7 @@ export function ModelDrawer() {
             useAtelier.getState().set({ drawerOpen: false })
             navigate('collection')
           }}
-          className="border-t border-line p-5 text-[10.5px] uppercase tracking-[0.26em] text-champagne hover:bg-white/[0.03]"
+          className="border-t border-line p-5 text-xs text-accent hover:bg-white/[0.03]"
         >
           {L('Voir la collection et comparer', 'Browse the collection & compare')} →
         </a>
@@ -219,12 +219,12 @@ export function ModeBar() {
             if (s.tour) s.startTour(null)
             s.setMode(m.id)
           }}
-          className={`group flex flex-1 items-center justify-center gap-5 whitespace-nowrap px-2 py-2.5 rounded-xl text-[9.5px] uppercase tracking-[0.14em] transition md:min-w-[190px] md:flex-none md:justify-between md:px-4 md:text-left md:text-[10.5px] md:tracking-[0.22em] ${
-            mode === m.id && !tour ? 'bg-champagne text-ink' : 'text-muted hover:text-ivory'
+          className={`group flex flex-1 items-center justify-center gap-5 whitespace-nowrap px-2 py-2.5 rounded-xl text-xs transition md:min-w-[190px] md:flex-none md:justify-between md:px-4 md:text-left md:text-xs ${
+            mode === m.id && !tour ? 'bg-accent text-surface' : 'text-muted hover:text-fg'
           }`}
         >
           <span>{t(m.label, lang)}</span>
-          <kbd className={`hidden font-sans text-[9px] md:inline ${mode === m.id && !tour ? 'text-ink/60' : 'text-muted/60'}`}>{m.key}</kbd>
+          <kbd className={`hidden font-sans text-xs md:inline ${mode === m.id && !tour ? 'text-surface/60' : 'text-muted/60'}`}>{m.key}</kbd>
         </button>
       ))}
     </div>
@@ -251,7 +251,7 @@ export function ExperiencesPanel() {
   ]
   return (
     <div className="glass pointer-events-auto max-w-full p-1 md:min-w-[190px]">
-      <div className="hidden px-3 pb-1 pt-2 text-[9px] md:block uppercase tracking-[0.3em] text-gold">{L('Découvrir', 'Discover')}</div>
+      <div className="hidden px-3 pb-1 pt-2 text-xs md:block text-accent">{L('Découvrir', 'Discover')}</div>
       <ul className="scrollbar-none flex gap-0.5 overflow-x-auto md:flex-col">
         {items.map((it) => (
           <li key={it.key} className="shrink-0">
@@ -259,11 +259,11 @@ export function ExperiencesPanel() {
               type="button"
               onClick={it.act}
               aria-pressed={it.on}
-              className={`flex w-full items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2 text-left text-[10.5px] tracking-[0.06em] transition md:text-[11.5px] ${it.on ? 'bg-white/[0.07] text-champagne' : 'text-ivory/75 hover:text-ivory'}`}
+              className={`flex w-full items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2 text-left text-xs transition md:text-xs ${it.on ? 'bg-white/[0.07] text-accent' : 'text-fg/75 hover:text-fg'}`}
             >
-              <span className={it.on ? 'text-champagne' : 'text-gold/80'}>{it.icon}</span>
+              <span className={it.on ? 'text-accent' : 'text-accent/80'}>{it.icon}</span>
               <span className="flex-1 truncate">{it.label}</span>
-              <kbd className="hidden text-[9px] text-muted/60 md:inline">{it.k}</kbd>
+              <kbd className="hidden text-xs text-muted/60 md:inline">{it.k}</kbd>
             </button>
           </li>
         ))}
@@ -280,7 +280,7 @@ function ToggleBtn({ on, onClick, label, children, k }: { on?: boolean; onClick:
       aria-pressed={on}
       aria-label={label}
       title={k ? `${label} (${k})` : label}
-      className={`grid h-10 w-10 place-items-center transition ${on ? 'text-champagne' : 'text-muted hover:text-ivory'}`}
+      className={`grid h-10 w-10 place-items-center transition ${on ? 'text-accent' : 'text-muted hover:text-fg'}`}
     >
       {children}
     </button>
@@ -315,7 +315,7 @@ export function BottomBar() {
     <div className="glass pointer-events-auto flex w-full flex-col gap-1 px-4 py-2 md:w-auto md:px-5">
       {cut !== null && (
         <label className="flex items-center gap-4 border-b border-line pb-2">
-          <span className="eyebrow !text-[9.5px] !text-muted">{L('Coupe', 'Cut')}</span>
+          <span className="eyebrow text-xs !text-muted">{L('Coupe', 'Cut')}</span>
           <input
             type="range"
             className="lux-range flex-1"
@@ -326,12 +326,12 @@ export function BottomBar() {
             onChange={(e) => s().set({ cut: Number(e.target.value) })}
             aria-valuetext={`${cut} mm`}
           />
-          <span className="w-14 text-right font-serif text-lg tabular-nums text-ivory">{cut} mm</span>
+          <span className="w-14 text-right font-serif text-lg tabular-nums text-fg">{cut} mm</span>
         </label>
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:flex-nowrap">
         <label className="flex min-w-[200px] flex-1 items-center gap-4 md:w-[260px] md:flex-none">
-          <span className="eyebrow !text-[9.5px] !text-muted">{t('explode', lang)}</span>
+          <span className="eyebrow text-xs !text-muted">{t('explode', lang)}</span>
           <input
             type="range"
             className="lux-range flex-1"
@@ -343,7 +343,7 @@ export function BottomBar() {
             onChange={(e) => s().setExplode(Number(e.target.value) / 100)}
             aria-valuetext={`${pct} %`}
           />
-          <span className="w-9 text-right font-serif text-lg tabular-nums text-ivory">{pct}%</span>
+          <span className="w-9 text-right font-serif text-lg tabular-nums text-fg">{pct}%</span>
         </label>
         <span className="hidden h-6 w-px bg-line md:block" />
         <div className="flex items-center">
@@ -397,13 +397,13 @@ export function PartsIndex({ open, onClose }: { open: boolean; onClose: () => vo
     <nav aria-label={t('parts', lang)} className="glass pointer-events-auto max-h-[40svh] w-full overflow-y-auto p-5 md:w-[250px]">
       <div className="mb-3 flex items-center justify-between">
         <span className="eyebrow">{t('parts', lang)}</span>
-        <button type="button" onClick={onClose} aria-label={t('close', lang)} className="-m-1 p-1 text-muted hover:text-ivory">
+        <button type="button" onClick={onClose} aria-label={t('close', lang)} className="-m-1 p-1 text-muted hover:text-fg">
           <IconClose width={14} height={14} />
         </button>
       </div>
       {groups.map((g) => (
         <div key={g.id} className="mb-3">
-          <div className="mb-1 text-[9.5px] uppercase tracking-[0.3em] text-muted/70">{g.label}</div>
+          <div className="mb-1 text-xs text-muted/70">{g.label}</div>
           <ul>
             {list
               .filter((p) => p.group === g.id)
@@ -418,7 +418,7 @@ export function PartsIndex({ open, onClose }: { open: boolean; onClose: () => vo
                       st.select(p.id)
                     }}
                     aria-current={selected === p.id}
-                    className={`w-full py-1 text-left font-serif text-[17px] transition ${selected === p.id ? 'text-champagne' : 'text-ivory/80 hover:text-ivory'}`}
+                    className={`w-full py-1 text-left font-serif text-[17px] transition ${selected === p.id ? 'text-accent' : 'text-fg/80 hover:text-fg'}`}
                   >
                     {p.name[lang]}
                   </button>
@@ -434,8 +434,8 @@ export function PartsIndex({ open, onClose }: { open: boolean; onClose: () => vo
 export function PartsIndexButton({ open, onClick }: { open: boolean; onClick: () => void }) {
   const lang = useAtelier((s) => s.lang)
   return (
-    <button type="button" onClick={onClick} aria-expanded={open} className="glass pointer-events-auto flex items-center gap-3 px-4 py-2.5 text-[10.5px] uppercase tracking-[0.22em] text-muted hover:text-ivory">
-      <IconList width={15} height={15} /> {t('parts', lang)} <kbd className="hidden text-[9px] opacity-60 md:inline">P</kbd>
+    <button type="button" onClick={onClick} aria-expanded={open} className="glass pointer-events-auto flex items-center gap-3 px-4 py-2.5 text-xs text-muted hover:text-fg">
+      <IconList width={15} height={15} /> {t('parts', lang)} <kbd className="hidden text-xs opacity-60 md:inline">P</kbd>
     </button>
   )
 }
@@ -468,7 +468,7 @@ export function HelpOverlay() {
       role="dialog"
       aria-modal="true"
       aria-label={t('shortcuts', lang)}
-      className="pointer-events-auto fixed inset-0 z-[60] grid place-items-center bg-ink/70 p-4 backdrop-blur-sm"
+      className="pointer-events-auto fixed inset-0 z-[60] grid place-items-center bg-surface/70 p-4 backdrop-blur-sm"
       onClick={() => useAtelier.getState().set({ helpOpen: false })}
     >
       <div className="glass max-h-[90svh] w-full max-w-md overflow-y-auto p-8" onClick={(e) => e.stopPropagation()}>
@@ -476,8 +476,8 @@ export function HelpOverlay() {
         <ul className="mt-5 space-y-2.5 text-sm">
           {SHORTCUTS.map(([k, d]) => (
             <li key={k} className="flex items-center justify-between gap-6">
-              <span className="text-ivory/80">{d[lang]}</span>
-              <kbd className="shrink-0 border border-line px-2 py-0.5 font-sans text-[11px] text-champagne">{k}</kbd>
+              <span className="text-fg/80">{d[lang]}</span>
+              <kbd className="shrink-0 border border-line px-2 py-0.5 font-sans text-xs text-accent">{k}</kbd>
             </li>
           ))}
         </ul>

@@ -53,7 +53,7 @@ export function WatchStage({ high }: { high: boolean }) {
     const narrow = state.size.width < 760
     let te: number
     let tm: number
-    if (s.page === 'landing') {
+    if (s.page !== 'atelier') {
       const pose = landingPose(anim.scroll, narrow)
       te = pose.explode
       tm = pose.movement

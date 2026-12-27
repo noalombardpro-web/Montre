@@ -48,11 +48,11 @@ export function PartPanel() {
         <div className="eyebrow">
           {meta.group === 'movement' ? L('Mouvement', 'Movement') : L('Habillage', 'Case & dress')} · {String(idx + 1).padStart(2, '0')}/{list.length}
         </div>
-        <button type="button" onClick={() => useAtelier.getState().select(null)} className="-m-2 p-2 text-muted transition hover:text-ivory" aria-label={t('close', lang)}>
+        <button type="button" onClick={() => useAtelier.getState().select(null)} className="-m-2 p-2 text-muted transition hover:text-fg" aria-label={t('close', lang)}>
           <IconClose />
         </button>
       </div>
-      <h2 id="part-title" ref={heading} tabIndex={-1} className="display mt-4 text-[2.5rem] text-ivory outline-none">
+      <h2 id="part-title" ref={heading} tabIndex={-1} className="display mt-4 text-[2.5rem] text-fg outline-none">
         {meta.name[lang]}
       </h2>
       <div className="mt-1 font-serif text-lg italic text-muted">{meta.name[other]}</div>
@@ -65,43 +65,43 @@ export function PartPanel() {
             role="tab"
             aria-selected={tab === tb.id}
             onClick={() => setTab(tb.id)}
-            className={`-mb-px border-b px-3 py-2 text-[10px] uppercase tracking-[0.2em] transition ${tab === tb.id ? 'border-champagne text-champagne' : 'border-transparent text-muted hover:text-ivory'}`}
+            className={`-mb-px border-b px-3 py-2 text-xs transition ${tab === tb.id ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-fg'}`}
           >
             {tb.label}
           </button>
         ))}
       </div>
 
-      <div role="tabpanel" className="pt-5 text-[13.5px] leading-relaxed">
+      <div role="tabpanel" className="pt-5 text-sm leading-relaxed">
         {tab === 'overview' && (
           <dl className="space-y-5">
             <div>
-              <dt className="eyebrow mb-1.5 !text-[9.5px] !text-muted">{t('material', lang)}</dt>
-              <dd className="text-ivory/90">
+              <dt className="eyebrow mb-1.5 text-xs !text-muted">{t('material', lang)}</dt>
+              <dd className="text-fg/90">
                 {meta.metal ? `${METALS[cfg.metal].label[lang]} — ` : ''}
                 {meta.material[lang]}
               </dd>
             </div>
             <div>
-              <dt className="eyebrow mb-1.5 !text-[9.5px] !text-muted">{t('role', lang)}</dt>
-              <dd className="text-ivory/90">{meta.function[lang]}</dd>
+              <dt className="eyebrow mb-1.5 text-xs !text-muted">{t('role', lang)}</dt>
+              <dd className="text-fg/90">{meta.function[lang]}</dd>
             </div>
             <p className="text-muted">{meta.description[lang]}</p>
-            <div className="border-l border-gold/60 pl-4">
-              <div className="eyebrow mb-1.5 !text-[9.5px]">{t('funFact', lang)}</div>
-              <p className="font-serif text-xl leading-snug text-champagne">{meta.funFact[lang]}</p>
+            <div className="border-l border-accent/60 pl-4">
+              <div className="eyebrow mb-1.5 text-xs">{t('funFact', lang)}</div>
+              <p className="font-serif text-xl leading-snug text-accent">{meta.funFact[lang]}</p>
             </div>
           </dl>
         )}
         {tab === 'how' && (
           <div className="space-y-5">
-            <p className="text-ivory/90">{meta.howItWorks?.[lang] ?? meta.function[lang]}</p>
+            <p className="text-fg/90">{meta.howItWorks?.[lang] ?? meta.function[lang]}</p>
             {links.length > 0 && (
               <div>
-                <div className="eyebrow mb-2 !text-[9.5px] !text-muted">{L('Interagit avec', 'Works with')}</div>
+                <div className="eyebrow mb-2 text-xs !text-muted">{L('Interagit avec', 'Works with')}</div>
                 <div className="flex flex-wrap gap-2">
                   {links.map((id) => (
-                    <button key={id} type="button" className="chip !normal-case !tracking-normal" onClick={() => useAtelier.getState().select(id)}>
+                    <button key={id} type="button" className="chip" onClick={() => useAtelier.getState().select(id)}>
                       {PART_BY_ID[id].name[lang]} →
                     </button>
                   ))}
@@ -112,13 +112,13 @@ export function PartPanel() {
         )}
         {tab === 'assembly' && (
           <div className="space-y-5">
-            <p className="text-ivory/90">{meta.assembly?.[lang] ?? '—'}</p>
+            <p className="text-fg/90">{meta.assembly?.[lang] ?? '—'}</p>
             {meta.tools && meta.tools.length > 0 && (
               <div>
-                <div className="eyebrow mb-2 !text-[9.5px] !text-muted">{L('Outils', 'Tools')}</div>
+                <div className="eyebrow mb-2 text-xs !text-muted">{L('Outils', 'Tools')}</div>
                 <ul className="flex flex-wrap gap-2">
                   {meta.tools.map((tool) => (
-                    <li key={tool.fr} className="border border-line px-2.5 py-1 text-[11.5px] text-ivory/80">
+                    <li key={tool.fr} className="border border-line px-2.5 py-1 text-xs text-fg/80">
                       {tool[lang]}
                     </li>
                   ))}
@@ -127,7 +127,7 @@ export function PartPanel() {
             )}
             <button
               type="button"
-              className="text-[10.5px] uppercase tracking-[0.22em] text-champagne hover:underline"
+              className="text-xs text-accent hover:underline"
               onClick={() => {
                 const s = useAtelier.getState()
                 s.startTour('assembly')

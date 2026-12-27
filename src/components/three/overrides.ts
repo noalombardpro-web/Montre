@@ -44,7 +44,7 @@ export const xrayMaterial = new THREE.ShaderMaterial({
 overrideMaterials.add(xrayMaterial)
 
 export const wireMaterial = new THREE.MeshBasicMaterial({
-  color: '#c9a96a',
+  color: '#8fb0f0',
   wireframe: true,
   transparent: true,
   opacity: 0.35,

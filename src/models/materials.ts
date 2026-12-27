@@ -203,7 +203,6 @@ export function createMaterials(watch: WatchDef, cfg: WatchConfig, high: boolean
   if (BRACELETS[cfg.bracelet].kind === 'strap') {
     const kind = cfg.bracelet.startsWith('leather') ? 'leather' : cfg.bracelet === 'canvas' ? 'canvas' : 'rubber'
     const gd = deferredTexture(() => makeStrapGrain(kind), { srgb: false, repeat: true })
-    gd.tex.repeat.set(1 / 14, 1 / 14)
     enqueue(gd.job)
     textures.push(gd.tex)
     strap = new THREE.MeshPhysicalMaterial({
@@ -213,8 +212,9 @@ export function createMaterials(watch: WatchDef, cfg: WatchConfig, high: boolean
       clearcoat: kind === 'leather' ? 0.5 : 0,
       clearcoatRoughness: 0.35,
       sheen: kind === 'canvas' ? 0.6 : 0,
+      map: gd.tex,
       bumpMap: gd.tex,
-      bumpScale: kind === 'leather' ? 1.2 : 0.6,
+      bumpScale: kind === 'leather' ? 2.2 : kind === 'rubber' ? 2 : 1.2,
     })
   }
   const stitch = new THREE.MeshStandardMaterial({ color: cfg.bracelet === 'leather-black' ? '#2a2a2a' : '#e9dcc3', roughness: 0.8 })

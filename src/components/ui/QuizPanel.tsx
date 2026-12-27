@@ -52,12 +52,12 @@ export function QuizPanel() {
         <div className="eyebrow">
           {L('Quiz', 'Quiz')} · {score.ok}/{score.total}
         </div>
-        <button type="button" onClick={() => useAtelier.getState().set({ quiz: false, selected: null, isolate: false })} className="-m-2 p-2 text-muted hover:text-ivory" aria-label={L('Quitter le quiz', 'Exit quiz')}>
+        <button type="button" onClick={() => useAtelier.getState().set({ quiz: false, selected: null, isolate: false })} className="-m-2 p-2 text-muted hover:text-fg" aria-label={L('Quitter le quiz', 'Exit quiz')}>
           <IconClose />
         </button>
       </div>
       <h2 className="display mt-4 text-3xl">{L('Quelle est cette pièce ?', 'Which part is this?')}</h2>
-      <p className="mt-2 text-[12.5px] text-muted">{L('Indice : ', 'Hint: ')}{target.function[lang]}</p>
+      <p className="mt-2 text-sm text-muted">{L('Indice : ', 'Hint: ')}{target.function[lang]}</p>
       <ul className="mt-5 space-y-2">
         {choices.map((c) => {
           const state = !answer ? '' : c.id === target.id ? 'border-emerald-400/70 text-emerald-200' : c.id === answer ? 'border-red-400/70 text-red-200' : 'opacity-50'
@@ -75,7 +75,7 @@ export function QuizPanel() {
           <p className={`text-sm ${right ? 'text-emerald-200' : 'text-red-200'}`}>
             {right ? L('Exact !', 'Correct!') : `${L('Raté — c’était', 'Missed — it was')} ${PART_BY_ID[target.id].name[lang]}.`}
           </p>
-          <p className="mt-2 text-[12.5px] leading-relaxed text-muted">{target.funFact[lang]}</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted">{target.funFact[lang]}</p>
           <button type="button" className="btn-lux mt-4 w-full justify-center !py-3" onClick={next} autoFocus>
             {L('Pièce suivante', 'Next part')}
           </button>

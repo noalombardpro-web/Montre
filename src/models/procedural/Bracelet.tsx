@@ -3,247 +3,251 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { BRACELETS, type BraceletId } from '../../data/watches'
-import { DIM } from '../dims'
 import { useDisposable } from '../../lib/useDisposable'
+import { merge } from '../../lib/geometry'
 import type { WatchMaterials } from '../materials'
 import { anim } from '../../store/useAtelier'
 import { staggered } from '../../lib/explode'
+import { NECK, bend, frameMatrix, getPath, type BraceletPath } from './braceletPath'
+
+const CASE_R = 20.1
+/** Écart vertical du brin de 6 h en vue éclatée (la pièce entière monte de 18 mm). */
+const DROP = 36
 
 /* ================================================================================
- * Trajet du bracelet : super-ellipse dans le plan YZ (le poignet), passant par
- * l'extrémité des cornes. Sa taille est calculée à partir du tour de poignet.
+ * Maillon : bloc à arêtes adoucies et dessus bombé. Le dessus et les flancs sont deux
+ * géométries distinctes : satiné sur le dessus, poli miroir sur les chants.
  * ================================================================================ */
 
-const N = 2.25
-const LUG_END_Y = 23.4
-const LUG_END_Z = -0.1
-/** Longueur occupée par la tête de montre entre les deux cornes. */
-const HEAD_SPAN = 2 * LUG_END_Y
-
-export interface Frame {
-  pos: THREE.Vector3
-  t: THREE.Vector3
-  n: THREE.Vector3
+interface PlateOpts {
+  /** Rayon des arêtes. */
+  r?: number
+  /** Bombé dans la largeur / dans la longueur (mm de flèche). */
+  cx?: number
+  cy?: number
+  /** Subdivisions de la longueur (pièces cintrées). */
+  my?: number
 }
 
-export interface BraceletPath {
-  length: number
-  zc: number
-  a: number
-  b: number
-  at: (dist: number) => Frame
-}
-
-function build(scale: number): BraceletPath {
-  const A = 28 * scale
-  const B = 24 * scale
-  const se = (phi: number) => {
-    const s = Math.sin(phi)
-    const c = Math.cos(phi)
-    const e = 2 / N
-    return { y: A * Math.sign(s) * Math.pow(Math.abs(s), e), zr: B * Math.sign(c) * Math.pow(Math.abs(c), e) }
-  }
-  let lo = 0
-  let hi = Math.PI / 2
-  for (let i = 0; i < 60; i++) {
-    const mid = (lo + hi) / 2
-    if (se(mid).y < LUG_END_Y) lo = mid
-    else hi = mid
-  }
-  const phi0 = (lo + hi) / 2
-  const zc = LUG_END_Z - se(phi0).zr
-  const samples: { s: number; p: THREE.Vector3 }[] = []
-  const M = 1600
-  let s = 0
-  let prev: THREE.Vector3 | null = null
-  for (let i = 0; i <= M; i++) {
-    const phi = phi0 + ((Math.PI - phi0) * i) / M
-    const { y, zr } = se(phi)
-    const p = new THREE.Vector3(0, y, zc + zr)
-    if (prev) s += p.distanceTo(prev)
-    samples.push({ s, p })
-    prev = p
-  }
-  const center = new THREE.Vector3(0, 0, zc)
-  const at = (dist: number): Frame => {
-    if (dist > s) {
-      const f = at(s - 1e-3)
-      f.pos.addScaledVector(f.t, dist - s)
-      return f
+function plate(w: number, l: number, h: number, { r = 0.35, cx = 0, cy = 0, my = 3 }: PlateOpts = {}) {
+  const K = 2
+  const half = [w / 2, l / 2, h / 2]
+  const mids = [cx ? 6 : 1, Math.max(my, cy ? 5 : 1), 1]
+  const seg = mids.map((m) => m + 2 * K)
+  const box = new THREE.BoxGeometry(2, 2, 2, seg[0], seg[1], seg[2])
+  const p = box.attributes.position
+  const n = box.attributes.normal
+  const uv = box.attributes.uv
+  const v = [0, 0, 0]
+  const inner = [0, 0, 0]
+  const d = [0, 0, 0]
+  for (let i = 0; i < p.count; i++) {
+    v[0] = p.getX(i)
+    v[1] = p.getY(i)
+    v[2] = p.getZ(i)
+    for (let k = 0; k < 3; k++) {
+      const idx = Math.round(((v[k] + 1) / 2) * seg[k])
+      const core = half[k] - r
+      if (idx < K) {
+        inner[k] = -core
+        d[k] = -Math.tan(((K - idx) / K) * (Math.PI / 4))
+      } else if (idx > seg[k] - K) {
+        inner[k] = core
+        d[k] = Math.tan(((idx - (seg[k] - K)) / K) * (Math.PI / 4))
+      } else {
+        inner[k] = -core + (2 * core * (idx - K)) / mids[k]
+        d[k] = 0
+      }
     }
-    let l = 0
-    let h = samples.length - 1
-    while (h - l > 1) {
-      const mid = (l + h) >> 1
-      if (samples[mid].s < dist) l = mid
-      else h = mid
-    }
-    const a = samples[l]
-    const b = samples[h]
-    const k = (dist - a.s) / Math.max(b.s - a.s, 1e-6)
-    const pos = a.p.clone().lerp(b.p, k)
-    const t = b.p.clone().sub(a.p).normalize()
-    // normale sortante (dans le plan YZ), orientée vers l'extérieur du poignet
-    const n = new THREE.Vector3(0, t.z, -t.y)
-    if (n.dot(pos.clone().sub(center)) < 0) n.negate()
-    return { pos, t, n }
+    const len = Math.hypot(d[0], d[1], d[2]) || 1
+    const nx = d[0] / len
+    const ny = d[1] / len
+    const nz = d[2] / len
+    const x = inner[0] + nx * r
+    const y = inner[1] + ny * r
+    const z = inner[2] + nz * r
+    const top = THREE.MathUtils.clamp(z / h + 0.5, 0, 1)
+    const fx = (2 * cx * x) / (half[0] * half[0])
+    const fy = (2 * cy * y) / (half[1] * half[1])
+    const sag = cx * (x / half[0]) ** 2 + cy * (y / half[1]) ** 2
+    p.setXYZ(i, x, y, z - sag * top)
+    const g = nz > 0 ? 1 : 0
+    const m = Math.hypot(nx + fx * nz * g, ny + fy * nz * g, nz) || 1
+    n.setXYZ(i, (nx + fx * nz * g) / m, (ny + fy * nz * g) / m, nz / m)
+    // u = sens du satinage (longueur du bracelet)
+    uv.setXY(i, y / 12, x / 12 + z / 12)
   }
-  return { length: s, zc, a: A, b: B, at }
-}
-
-const cache = new Map<number, BraceletPath>()
-
-/**
- * Trajet pour un tour de poignet donné (mm). La ligne médiane du bracelet mesure
- * environ le tour de poignet + π × épaisseur ; la tête de montre en occupe 47 mm.
- */
-export function getPath(wrist: number): BraceletPath {
-  const key = Math.round(wrist)
-  const hit = cache.get(key)
-  if (hit) return hit
-  const target = (key + Math.PI * 3.2 - HEAD_SPAN) / 2
-  let lo = 0.85
-  let hi = 2.4
-  for (let i = 0; i < 30; i++) {
-    const mid = (lo + hi) / 2
-    if (build(mid).length < target) lo = mid
-    else hi = mid
+  const idx = Array.from(box.index!.array)
+  const part = (from: number, to: number, from2 = 0, to2 = 0) => {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', p.clone())
+    g.setAttribute('normal', n.clone())
+    g.setAttribute('uv', uv.clone())
+    g.setIndex([...idx.slice(from, to), ...idx.slice(from2, to2)])
+    return g
   }
-  const p = build((lo + hi) / 2)
-  cache.set(key, p)
-  return p
+  const [, , , , pz, nz] = box.groups
+  const res = { top: part(pz.start, pz.start + pz.count), side: part(0, pz.start, nz.start, nz.start + nz.count) }
+  box.dispose()
+  return res
 }
 
-/** Point le plus bas du bracelet (pour poser les ombres de contact). */
-export const braceletBottom = (wrist: number) => -getPath(wrist).a - 3.5
+/* ================================================================================
+ * Dessins de bracelets. Les rangs sont décalés d'un demi-pas, comme sur un vrai
+ * bracelet : chaque maillon central relie deux maillons latéraux par une goupille.
+ * ================================================================================ */
 
-export const CLASP_HALF = 15.5
-
-/** Matrice d'instance à partir d'un repère (largeur X, tangente, normale). */
-const tmpM = new THREE.Matrix4()
-const X = new THREE.Vector3(1, 0, 0)
-function frameMatrix(f: Frame, xOff: number, scaleX: number, out: THREE.Matrix4, lift = 0) {
-  const z = f.n
-  const y = new THREE.Vector3().crossVectors(z, X)
-  tmpM.makeBasis(X, y, z)
-  tmpM.scale(new THREE.Vector3(scaleX, 1, 1))
-  const p = f.pos.clone().addScaledVector(X, xOff).addScaledVector(z, lift)
-  tmpM.setPosition(p)
-  out.copy(tmpM)
-  return out
-}
-
-const mirror = (f: Frame, strand: number) => {
-  if (strand < 0) {
-    f.pos.y *= -1
-    f.t.y *= -1
-    f.n.y *= -1
-  }
-  return f
-}
-
-/* ----------------------------------- Maillons ----------------------------------- */
-
-interface Piece {
+interface Piece extends PlateOpts {
   x: number
   w: number
   len: number
   h: number
-  r: number
+  /** Décalage le long du bracelet, en fraction de pas. */
   offset: number
-  kind: 'outer' | 'inner' | 'polish'
+  /** Surélévation. */
+  lift?: number
+  finish: 'satin' | 'polish'
+  /** Rang en or sur les versions bicolores. */
+  accent?: boolean
 }
 
-type MetalLayout = { pitch: number; taper: number; pieces: Piece[] }
+interface Layout {
+  pitch: number
+  taper: number
+  /** Demi-largeur du bloc central de l'embout. */
+  tab: number
+  pieces: Piece[]
+}
 
-const LAYOUTS: Record<'oyster' | 'jubilee' | 'president' | 'integrated', MetalLayout> = {
+const pair = (p: Piece): Piece[] => [{ ...p, x: -p.x }, p]
+
+const LAYOUTS = {
+  /** Trois rangs plats : larges, sobres, arêtes nettes. */
   oyster: {
-    pitch: 7.6,
-    taper: 0.16,
+    pitch: 6.5,
+    taper: 0.2,
+    tab: 3.55,
     pieces: [
-      { x: -6.95, w: 6.05, len: 7.4, h: 3.4, r: 0.85, offset: 0, kind: 'outer' },
-      { x: 6.95, w: 6.05, len: 7.4, h: 3.4, r: 0.85, offset: 0, kind: 'outer' },
-      { x: 0, w: 7.75, len: 7.4, h: 3.1, r: 0.8, offset: 0, kind: 'inner' },
+      ...pair({ x: 6.75, w: 6.1, len: 6.34, h: 3.0, r: 0.3, cy: 0.22, cx: 0.06, offset: 0, finish: 'satin' }),
+      { x: 0, w: 7.1, len: 6.34, h: 3.1, r: 0.32, cy: 0.24, offset: 0.5, finish: 'satin', accent: true },
     ],
   },
+  /** Cinq rangs : trois perles polies entre deux maillons satinés. */
   jubilee: {
-    pitch: 5.2,
-    taper: 0.16,
+    pitch: 4.5,
+    taper: 0.2,
+    tab: 4.5,
     pieces: [
-      { x: -7.2, w: 5.4, len: 5.05, h: 3.1, r: 0.9, offset: 0, kind: 'outer' },
-      { x: 7.2, w: 5.4, len: 5.05, h: 3.1, r: 0.9, offset: 0, kind: 'outer' },
-      { x: -3.15, w: 2.45, len: 4.7, h: 2.8, r: 1.1, offset: 0.5, kind: 'polish' },
-      { x: 3.15, w: 2.45, len: 4.7, h: 2.8, r: 1.1, offset: 0.5, kind: 'polish' },
-      { x: 0, w: 3.5, len: 4.7, h: 2.85, r: 1.2, offset: 0, kind: 'inner' },
+      ...pair({ x: 7.25, w: 5.1, len: 4.36, h: 2.7, r: 0.4, cy: 0.42, cx: 0.12, offset: 0, finish: 'satin' }),
+      ...pair({ x: 3.05, w: 2.95, len: 4.34, h: 2.9, r: 0.55, cy: 0.62, cx: 0.4, offset: 0.5, finish: 'polish', accent: true }),
+      { x: 0, w: 2.95, len: 4.34, h: 2.95, r: 0.55, cy: 0.62, cx: 0.4, offset: 0.5, finish: 'polish', accent: true },
     ],
   },
+  /** Trois rangs demi-ronds en métal massif. */
   president: {
-    pitch: 7.2,
-    taper: 0.14,
+    pitch: 5.4,
+    taper: 0.18,
+    tab: 3.75,
     pieces: [
-      { x: -7.1, w: 5.7, len: 7.0, h: 3.3, r: 1.55, offset: 0, kind: 'outer' },
-      { x: 7.1, w: 5.7, len: 7.0, h: 3.3, r: 1.55, offset: 0, kind: 'outer' },
-      { x: 0, w: 8.0, len: 7.0, h: 3.3, r: 1.55, offset: 0, kind: 'inner' },
+      ...pair({ x: 6.85, w: 5.95, len: 5.24, h: 3.2, r: 0.6, cy: 0.85, cx: 0.3, offset: 0, finish: 'satin' }),
+      { x: 0, w: 7.5, len: 5.24, h: 3.3, r: 0.6, cy: 0.9, cx: 0.2, offset: 0.5, finish: 'polish', accent: true },
     ],
   },
-  integrated: {
-    pitch: 7.0,
-    taper: 0.24,
+  /** Cinq rangs : deux filets polis encadrent le rang central satiné. */
+  link5: {
+    pitch: 5.8,
+    taper: 0.18,
+    tab: 4.6,
     pieces: [
-      { x: -7.2, w: 5.6, len: 6.6, h: 3.6, r: 0.6, offset: 0, kind: 'outer' },
-      { x: 7.2, w: 5.6, len: 6.6, h: 3.6, r: 0.6, offset: 0, kind: 'outer' },
-      { x: 0, w: 5.2, len: 6.6, h: 3.4, r: 0.6, offset: 0, kind: 'inner' },
-      { x: -3.3, w: 1.6, len: 3.0, h: 3.0, r: 0.5, offset: 0.5, kind: 'polish' },
-      { x: 3.3, w: 1.6, len: 3.0, h: 3.0, r: 0.5, offset: 0.5, kind: 'polish' },
+      ...pair({ x: 7.3, w: 5.0, len: 5.64, h: 2.9, r: 0.35, cy: 0.4, cx: 0.1, offset: 0, finish: 'satin' }),
+      ...pair({ x: 4.1, w: 1.25, len: 5.64, h: 3.05, r: 0.4, cy: 0.42, offset: 0.5, finish: 'polish', accent: true }),
+      { x: 0, w: 6.8, len: 5.64, h: 2.95, r: 0.35, cy: 0.42, offset: 0.5, finish: 'satin' },
     ],
   },
+  /** Intégré à doubles plots : larges barrettes satinées reliées par deux plots polis. */
+  studs: {
+    pitch: 7.3,
+    taper: 0.34,
+    tab: 0,
+    pieces: [
+      { x: 0, w: 22.4, len: 5.3, h: 3.1, r: 0.45, cx: 0.45, offset: 0, finish: 'satin' },
+      ...pair({ x: 3.7, w: 4.4, len: 3.3, h: 2.7, r: 0.4, cy: 0.12, offset: 0.5, finish: 'polish', accent: true }),
+    ],
+  },
+  /** Intégré en H : l'axe central poli s'encastre dans les maillons satinés. */
+  hlink: {
+    pitch: 6.9,
+    taper: 0.32,
+    tab: 0,
+    pieces: [
+      ...pair({ x: 7.35, w: 7.6, len: 6.7, h: 3.0, r: 0.4, cx: 0.25, cy: 0.12, offset: 0, finish: 'satin' }),
+      { x: 0, w: 7.0, len: 6.7, h: 3.3, r: 0.75, cy: 0.3, cx: 0.3, offset: 0.5, lift: 0.15, finish: 'polish', accent: true },
+    ],
+  },
+} satisfies Record<string, Layout>
+
+type LayoutId = keyof typeof LAYOUTS
+
+const layoutFor = (type: BraceletId, screws: boolean): LayoutId => (type === 'integrated' ? (screws ? 'studs' : 'hlink') : (type as LayoutId))
+
+const CLASP_HALF = 16.5
+
+/** Embout ajusté : épouse le boîtier entre les cornes et prolonge les rangs du bracelet. */
+function endLink(path: BraceletPath, layout: Layout) {
+  const W = 9.85
+  const G = 0.06
+  const Y0 = 25.3
+  const arc = (x: number) => Math.sqrt(CASE_R * CASE_R - x * x) - Y0 + 0.12
+  const block = (x0: number, x1: number, end: number, h: number) => {
+    const b = 0.28
+    const s = new THREE.Shape()
+    const n = 8
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + b + ((x1 - x0 - 2 * b) * i) / n
+      if (i) s.lineTo(x, arc(x) + b)
+      else s.moveTo(x, arc(x) + b)
+    }
+    s.lineTo(x1 - b, end - b)
+    s.lineTo(x0 + b, end - b)
+    s.closePath()
+    const g = new THREE.ExtrudeGeometry(s, { depth: h - 2 * b, bevelSize: b, bevelThickness: b, bevelSegments: 3, curveSegments: 1 })
+    g.translate(0, 0, -h / 2 + b)
+    const p = g.attributes.position
+    const uv = g.attributes.uv
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getY(i) / 12, p.getX(i) / 12)
+    return bend(g, path, 0)
+  }
+  const stop = 0.1
+  const tabEnd = layout.pitch / 2 - 0.08
+  const side = merge([block(-W, -layout.tab - G, -stop, 3.0), block(layout.tab + G, W, -stop, 3.0)])
+  const mid = block(-layout.tab + G, layout.tab - G, tabEnd, 3.1)
+  const flip = (g: THREE.BufferGeometry) => g.clone().rotateZ(Math.PI)
+  return { top: { side, mid }, bottom: { side: flip(side), mid: flip(mid) } }
 }
 
-interface Slot {
-  dist: number
-  strand: 1 | -1
-  index: number
-}
-
-function MetalBracelet({
-  m,
-  type,
-  twoTone,
-  integrated,
-  path,
-}: {
-  m: WatchMaterials
-  type: keyof typeof LAYOUTS
-  twoTone: boolean
-  integrated: boolean
-  path: BraceletPath
-}) {
-  const layout = LAYOUTS[type]
-  const endLinkLen = 8.2
-  const startDist = 3.9
-  const usable = path.length - CLASP_HALF - startDist
-  const rows = Math.max(2, Math.floor(usable / layout.pitch))
+function MetalBracelet({ m, type, twoTone, screws, path }: { m: WatchMaterials; type: BraceletId; twoTone: boolean; screws: boolean; path: BraceletPath }) {
+  const id = layoutFor(type, screws)
+  const layout: Layout = LAYOUTS[id]
+  const integrated = type === 'integrated'
+  const start = id === 'studs' ? -3.1 : integrated ? -2 : 0
+  const usable = path.length - CLASP_HALF - start
+  const rows = Math.round(usable / layout.pitch)
   const pitch = usable / rows
 
-  const geos = useDisposable(() => layout.pieces.map((p) => new RoundedBoxGeometry(p.w, p.len, p.h, 3, p.r)), [type])
-  // embout en trois segments, dans le prolongement des maillons
-  const endW = integrated ? 22.4 : DIM.braceletW - 0.15
-  const endSide = useDisposable(() => new RoundedBoxGeometry(endW * 0.31, endLinkLen, 3.4, 4, 1), [endW])
-  const endMid = useDisposable(() => new RoundedBoxGeometry(endW * 0.37, endLinkLen + 0.5, 3.1, 4, 1), [endW])
+  const geos = useDisposable(() => layout.pieces.map((p) => plate(p.w, p.len, p.h, p)), [layout])
+  const ends = useDisposable(() => (integrated ? null : endLink(path, layout)), [path, layout, integrated])
 
-  const slots = useMemo(() => {
-    const perPiece: Slot[][] = layout.pieces.map(() => [])
-    for (const strand of [1, -1] as const) {
-      for (let i = 0; i < rows; i++) {
-        layout.pieces.forEach((p, k) => {
-          const d = startDist + (i + 0.5 + p.offset) * pitch
-          if (d > path.length - CLASP_HALF + 0.5) return
-          perPiece[k].push({ dist: d, strand, index: i })
-        })
-      }
-    }
-    return perPiece
-  }, [layout, rows, pitch, startDist, path])
+  const slots = useMemo(
+    () =>
+      layout.pieces.map((p) => {
+        const out: { d: number; strand: 1 | -1; index: number }[] = []
+        for (const strand of [1, -1] as const)
+          // le rang central d'un bracelet intégré prend naissance sous le boîtier
+          for (let i = p.offset && integrated ? -1 : 0; i < rows; i++) out.push({ d: start + (i + 0.5 + p.offset) * pitch, strand, index: i })
+        return out
+      }),
+    [layout, rows, pitch, start],
+  )
 
   const refs = useRef<(THREE.InstancedMesh | null)[]>([])
   const endRefs = useRef<(THREE.Group | null)[]>([])
@@ -252,34 +256,31 @@ function MetalBracelet({
   const update = (e: number) => {
     const M = new THREE.Matrix4()
     slots.forEach((list, k) => {
-      const mesh = refs.current[k]
-      if (!mesh) return
       const piece = layout.pieces[k]
-      list.forEach((slot, i) => {
-        // éclatement : les maillons s'espacent le long du trajet et s'écartent légèrement
-        const spread = e * (1.0 + slot.index * 0.45)
-        const f = mirror(path.at(slot.dist + spread), slot.strand)
-        const taper = 1 - layout.taper * (slot.dist / path.length)
-        frameMatrix(f, piece.x * taper, taper, M, piece.kind === 'outer' ? e * 1.4 : e * 3.2)
-        // brin inférieur : décalage de l'éclatement (le groupe entier monte de +18 mm)
-        if (slot.strand < 0) M.elements[13] -= 36 * e
-        mesh.setMatrixAt(i, M)
+      const meshes = [refs.current[k * 2], refs.current[k * 2 + 1]]
+      list.forEach((s, i) => {
+        // éclatement : les maillons s'espacent le long du trajet, les rangs se séparent
+        const d = Math.min(s.d + e * (1 + Math.max(0, s.index) * 0.45), path.length + 6)
+        const f = path.loop(s.strand > 0 ? d : 2 * path.length - d)
+        const taper = 1 - layout.taper * THREE.MathUtils.clamp(s.d / path.length, 0, 1)
+        const lift = (piece.lift ?? 0) + e * (piece.offset ? 3.4 : 1.2)
+        frameMatrix(f, piece.x * taper * (1 + 0.12 * e), taper, lift, M)
+        if (s.strand < 0) M.elements[13] -= DROP * e
+        meshes.forEach((mesh) => mesh?.setMatrixAt(i, M))
       })
-      mesh.instanceMatrix.needsUpdate = true
-      mesh.computeBoundingSphere()
+      meshes.forEach((mesh) => {
+        if (!mesh) return
+        mesh.instanceMatrix.needsUpdate = true
+        mesh.computeBoundingSphere()
+      })
     })
-    endRefs.current.forEach((g, i) => {
-      if (!g) return
-      const sign = i === 0 ? 1 : -1
-      g.position.set(0, sign * (LUG_END_Y - 0.6 + e * 6) - (sign < 0 ? 36 * e : 0), LUG_END_Z - 0.2)
-    })
+    endRefs.current.forEach((g, i) => g?.position.set(0, i === 0 ? e * 5 : -e * 5 - DROP * e, 0))
   }
 
   useLayoutEffect(() => {
     lastE.current = -1
-    update(0)
+    update(staggered(anim.explode, 25))
   })
-
   useFrame(() => {
     const e = staggered(anim.explode, 25)
     if (Math.abs(e - lastE.current) < 1e-4) return
@@ -287,232 +288,284 @@ function MetalBracelet({
     update(e)
   })
 
-  const matFor = (k: number) => {
-    const p = layout.pieces[k]
-    if (p.kind === 'polish') return twoTone ? m.accent : m.metal
-    if (p.kind === 'inner') return twoTone ? m.accent : type === 'jubilee' || type === 'president' ? m.metal : m.metalBrushed
-    return type === 'president' ? m.metal : m.metalBrushed
-  }
+  const accent = (p: Piece) => twoTone && !!p.accent
+  const satin = (gold: boolean) => (gold ? m.accentBrushed : m.metalBrushed)
+  const polish = (gold: boolean) => (gold ? m.accent : m.metal)
+  const midPiece = layout.pieces[layout.pieces.length - 1]
 
   return (
     <group>
-      {layout.pieces.map((_, k) => (
-        <instancedMesh
-          key={`${type}-${k}-${slots[k].length}-${path.length.toFixed(1)}`}
-          ref={(el) => {
-            refs.current[k] = el
-          }}
-          args={[geos[k], matFor(k), slots[k].length]}
-          castShadow
-          frustumCulled={false}
-        />
-      ))}
-      {[0, 1].map((i) => (
-        <group
-          key={i}
-          ref={(el) => {
-            endRefs.current[i] = el
-          }}
-          rotation={[i === 0 ? -0.22 : 0.22, 0, 0]}
-        >
-          <mesh geometry={endSide} material={m.metalBrushed} position-x={-endW * 0.345} castShadow />
-          <mesh geometry={endMid} material={twoTone ? m.accent : m.metal} castShadow />
-          <mesh geometry={endSide} material={m.metalBrushed} position-x={endW * 0.345} castShadow />
-        </group>
-      ))}
+      {layout.pieces.map((p, k) =>
+        (['top', 'side'] as const).map((face, j) => (
+          <instancedMesh
+            key={`${id}-${k}-${face}-${slots[k].length}`}
+            ref={(el) => {
+              refs.current[k * 2 + j] = el
+            }}
+            args={[geos[k][face], face === 'top' && p.finish === 'satin' ? satin(accent(p)) : polish(accent(p)), slots[k].length]}
+            castShadow
+            frustumCulled={false}
+          />
+        )),
+      )}
+      {ends &&
+        [ends.top, ends.bottom].map((g, i) => (
+          <group
+            key={i}
+            ref={(el) => {
+              endRefs.current[i] = el
+            }}
+          >
+            <mesh geometry={g.side} material={m.metalBrushed} castShadow />
+            <mesh geometry={g.mid} material={midPiece.finish === 'satin' ? satin(accent(midPiece)) : polish(accent(midPiece))} castShadow />
+          </group>
+        ))}
     </group>
   )
 }
 
-/* -------------------------------- Bracelets souples -------------------------------- */
+/* ================================================================================
+ * Bracelets souples : brin court (boucle) à 12 h, brin long (trous) à 6 h, qui passe
+ * dans la boucle puis sous les deux passants.
+ * ================================================================================ */
 
-/**
- * Bande balayée le long du trajet : section rectangulaire arrondie, largeur dégressive,
- * bord bombé (cuir rembourré) ou plat (caoutchouc, toile).
- */
-function strapGeometry(path: BraceletPath, strand: 1 | -1, d0: number, d1: number, thick: number, padded: boolean, liftEnd = 0) {
-  const SEG = Math.max(24, Math.round((d1 - d0) / 0.8))
-  const RING = 14
+type StrapKind = 'leather' | 'rubber' | 'canvas'
+const strapKind = (t: BraceletId): StrapKind => (t.startsWith('leather') ? 'leather' : t === 'canvas' ? 'canvas' : 'rubber')
+const STRAP: Record<StrapKind, { t0: number; t1: number; pad: number; dome: number }> = {
+  leather: { t0: 4.7, t1: 2.3, pad: 30, dome: 0.9 },
+  rubber: { t0: 4.4, t1: 3.0, pad: 24, dome: 0.35 },
+  canvas: { t0: 3.4, t1: 2.5, pad: 22, dome: 0.35 },
+}
+const TAIL = 27
+const strapWidth = (d: number, L: number) => 19.7 - 3.7 * THREE.MathUtils.smoothstep(d, 4, L * 0.92)
+const strapThick = (k: StrapKind, d: number) => {
+  const s = STRAP[k]
+  return s.t1 + (s.t0 - s.t1) * (1 - THREE.MathUtils.smoothstep(d, 0, s.pad))
+}
+
+/** Abscisse (relative à la corne) de l'extrémité côté boîtier : bout galbé. */
+const curvedStart = (x: number) => Math.sqrt(CASE_R * CASE_R - x * x) - 25.3 + 0.35
+
+function strapGeometry(path: BraceletPath, kind: StrapKind, long: boolean) {
+  const L = path.length
+  const end = long ? L + TAIL : L - 0.5
+  const rows = Math.round((end + NECK) / 0.9)
+  const dome = STRAP[kind].dome
+  // section : dessus bombé, arêtes arrondies, dessous plat
+  const section: [number, number, number][] = []
+  const top = 10
+  for (let i = 0; i <= top; i++) section.push([1 - (2 * i) / top, 1, 0])
+  for (let i = 1; i < 5; i++) section.push([-1, 1, (i / 5) * Math.PI])
+  for (let i = 0; i <= 4; i++) section.push([-1 + (2 * i) / 4, -1, 0])
+  for (let i = 1; i < 5; i++) section.push([1, -1, (i / 5) * Math.PI])
+  const R = section.length
   const pos: number[] = []
   const uv: number[] = []
-  const idx: number[] = []
-  for (let i = 0; i <= SEG; i++) {
-    const d = d0 + ((d1 - d0) * i) / SEG
-    const f = mirror(path.at(d), strand)
-    const w = 19.6 - 3.8 * Math.min(1, Math.max(0, (d - 4) / (path.length - 4)))
-    // la bande supérieure se soulève en bout pour chevaucher l'autre brin
-    const lift = liftEnd ? liftEnd * THREE.MathUtils.smoothstep(d, d1 - 22, d1 - 6) : 0
-    for (let k = 0; k < RING; k++) {
-      const a = (k / RING) * Math.PI * 2
-      // super-ellipse : bords arrondis, dessus bombé si rembourré
-      const cx = Math.sign(Math.cos(a)) * Math.pow(Math.abs(Math.cos(a)), 0.25)
-      const sy = Math.sign(Math.sin(a)) * Math.pow(Math.abs(Math.sin(a)), 0.4)
-      const x = (cx * w) / 2
-      const bulge = padded && sy > 0 ? 1 - Math.pow(Math.abs(cx), 4) * 0.45 : 1
-      const z = ((sy * thick) / 2) * bulge + lift
-      const p = f.pos.clone().addScaledVector(X, x).addScaledVector(f.n, z)
-      pos.push(p.x, p.y, p.z)
-      uv.push(x, d)
+  const index: number[] = []
+  for (let i = 0; i <= rows; i++) {
+    const base = -NECK + ((end + NECK) * i) / rows
+    const th = strapThick(kind, Math.max(0, base))
+    let w = strapWidth(base, L)
+    if (long) {
+      const k = THREE.MathUtils.clamp((base - (end - 8)) / 8, 0, 1)
+      w *= Math.pow(1 - Math.pow(k, 2.3), 1 / 2.3)
+    }
+    const lift = long ? (strapThick(kind, L) + 0.25) * THREE.MathUtils.smoothstep(base, L - 16, L - 2) : 0
+    const rc = Math.min(th / 2, 1, w / 2)
+    for (const [sx, sz, a] of section) {
+      const flat = Math.max(w / 2 - rc, 0)
+      let x = sx * flat
+      let z = (sz * th) / 2
+      if (a) {
+        // demi-cercle d'arête
+        x = sx * (flat + rc * Math.sin(a))
+        z = sz * (th / 2) * Math.cos(a)
+      }
+      if (z > 0) z -= dome * Math.pow(Math.min(1, Math.abs(x) / Math.max(w / 2, 1e-3)), 4) * Math.min(1, th / 3.4)
+      const s = base + (curvedStart(Math.min(Math.abs(x), 9.9)) + NECK) * Math.max(0, 1 - (base + NECK) / 9)
+      const f = path.loop(s)
+      const zz = z + lift
+      pos.push(x, f.pos.y + f.n.y * zz, f.pos.z + f.n.z * zz)
+      uv.push(x / 20 + 0.5, s / 20)
     }
   }
-  for (let i = 0; i < SEG; i++) {
-    for (let k = 0; k < RING; k++) {
-      const a = i * RING + k
-      const b = i * RING + ((k + 1) % RING)
-      const c = (i + 1) * RING + k
-      const dd = (i + 1) * RING + ((k + 1) % RING)
-      if (strand > 0) idx.push(a, c, b, b, c, dd)
-      else idx.push(a, b, c, b, dd, c)
+  for (let i = 0; i < rows; i++)
+    for (let k = 0; k < R; k++) {
+      const k1 = (k + 1) % R
+      const a = i * R + k
+      const b = i * R + k1
+      const c = a + R
+      const d = b + R
+      index.push(a, c, b, b, c, d)
     }
+  for (let k = 1; k < R - 1; k++) {
+    index.push(0, k, k + 1)
+    const o = rows * R
+    index.push(o, o + k + 1, o + k)
   }
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-  g.setIndex(idx)
+  g.setIndex(index)
   g.computeVertexNormals()
-  return g
+  return long ? g.rotateZ(Math.PI) : g
 }
 
 function StrapBracelet({ m, type, path }: { m: WatchMaterials; type: BraceletId; path: BraceletPath }) {
-  const leather = type.startsWith('leather')
-  const thick = leather ? 3.6 : type === 'canvas' ? 2.6 : 4.2
+  const kind = strapKind(type)
+  const L = path.length
   const geos = useDisposable(() => {
-    const top = strapGeometry(path, 1, -2.5, path.length + 18, thick, leather, thick + 0.4)
-    const bottom = strapGeometry(path, -1, -2.5, path.length - 4, thick, leather)
-    // surpiqûres : petits points le long des deux bords
-    const stitches: THREE.Matrix4[] = []
-    if (type !== 'rubber-black' && type !== 'rubber-blue') {
-      for (const strand of [1, -1] as const) {
-        const end = strand > 0 ? path.length + 8 : path.length - 6
-        for (let d = 0; d < end; d += 1.7) {
-          const f = mirror(path.at(d), strand)
-          const w = 19.6 - 3.8 * Math.min(1, Math.max(0, (d - 4) / (path.length - 4)))
-          for (const side of [-1, 1]) {
-            const M = new THREE.Matrix4()
-            frameMatrix(f, side * (w / 2 - 1.1), 1, M, thick / 2 + 0.02)
-            stitches.push(M)
-          }
+    const flip = new THREE.Matrix4().makeRotationZ(Math.PI)
+    const matrix = (long: boolean, d: number, x: number, lift: number) => {
+      const M = frameMatrix(path.loop(d), x, 1, lift, new THREE.Matrix4())
+      return long ? M.premultiply(flip) : M
+    }
+    const surface = (long: boolean, d: number, edge: number) => {
+      const th = strapThick(kind, Math.max(0, d))
+      const over = long ? (strapThick(kind, L) + 0.25) * THREE.MathUtils.smoothstep(d, L - 16, L - 2) : 0
+      return th / 2 - STRAP[kind].dome * Math.pow(edge, 4) * Math.min(1, th / 3.4) + over
+    }
+    const stitchTop: THREE.Matrix4[] = []
+    const stitchBottom: THREE.Matrix4[] = []
+    if (kind !== 'rubber') {
+      for (const long of [false, true]) {
+        const list = long ? stitchBottom : stitchTop
+        const end = long ? L + TAIL - 9 : L - 8
+        for (let d = -1; d < end; d += 2.1) {
+          const w = strapWidth(d, L) / 2
+          const x = w - 1.55
+          for (const s of [-1, 1]) list.push(matrix(long, d, s * x, surface(long, d, x / w) + 0.03))
+        }
+        // points d'arrêt en travers, près des cornes
+        for (const s of [-1, 1]) {
+          const M = matrix(long, 3.2, s * 7.1, surface(long, 3.2, 0.72) + 0.03)
+          list.push(M.multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)))
         }
       }
     }
-    const stitchGeo = new THREE.BoxGeometry(0.28, 1.0, 0.18)
-    // passant (keeper) sur le brin inférieur
-    const keeper = new RoundedBoxGeometry(18.4, 4.2, thick * 2 + 1.6, 3, 0.8)
-    return { top, bottom, stitches, stitchGeo, keeper }
-  }, [path, thick, leather, type])
+    const holes: THREE.Matrix4[] = []
+    for (let i = 0; i < 6; i++) holes.push(matrix(true, L - 9 + i * 5.6, 0, surface(true, L - 9 + i * 5.6, 0) + 0.02))
+    const hoop = (g: number, len: number) => {
+      const w = strapWidth(g, L) + 1.5
+      const h = strapThick(kind, g) * 2 + 2
+      const outer = new RoundedBoxGeometry(w, len, h, 3, 0.75)
+      const M = frameMatrix(path.loop(g), 0, 1, strapThick(kind, g) / 2, new THREE.Matrix4())
+      return outer.applyMatrix4(M)
+    }
+    return {
+      top: strapGeometry(path, kind, false),
+      bottom: strapGeometry(path, kind, true),
+      keepers: merge([hoop(L - 9.5, 4), hoop(L - 19, 4)]),
+      stitch: new THREE.CapsuleGeometry(0.17, 1.15, 3, 6),
+      hole: new THREE.CircleGeometry(0.75, 20),
+      stitchTop,
+      stitchBottom,
+      holes,
+    }
+  }, [path, kind, L])
 
-  const stitchRef = useRef<THREE.InstancedMesh>(null)
-  useLayoutEffect(() => {
-    const mesh = stitchRef.current
+  const fill = (list: THREE.Matrix4[]) => (mesh: THREE.InstancedMesh | null) => {
     if (!mesh) return
-    geos.stitches.forEach((M, i) => mesh.setMatrixAt(i, M))
+    list.forEach((M, i) => mesh.setMatrixAt(i, M))
     mesh.instanceMatrix.needsUpdate = true
     mesh.computeBoundingSphere()
-  }, [geos])
-
-  const keeperM = useMemo(() => {
-    const f = mirror(path.at(path.length - 14), -1)
-    const M = new THREE.Matrix4()
-    frameMatrix(f, 0, 0.86, M, thick * 0.5)
-    return M
-  }, [path, thick])
-  const keeperRef = useRef<THREE.Mesh>(null)
-  useLayoutEffect(() => {
-    const k = keeperRef.current
-    if (!k) return
-    k.matrixAutoUpdate = false
-    k.matrix.copy(keeperM)
-  }, [keeperM])
-
-  // éclatement : le brin inférieur descend (le groupe entier monte de +18 mm)
-  const bottomRef = useRef<THREE.Group>(null)
+  }
+  const bottom = useRef<THREE.Group>(null)
   useFrame(() => {
-    const e = staggered(anim.explode, 25)
-    if (bottomRef.current) bottomRef.current.position.y = -36 * e
+    if (bottom.current) bottom.current.position.y = -DROP * staggered(anim.explode, 25)
   })
 
   if (!m.strap) return null
   return (
     <group>
       <mesh geometry={geos.top} material={m.strap} castShadow />
-      <group ref={bottomRef}>
+      <mesh geometry={geos.keepers} material={m.strap} castShadow />
+      {geos.stitchTop.length > 0 && (
+        <instancedMesh key={`t${geos.stitchTop.length}`} ref={fill(geos.stitchTop)} args={[geos.stitch, m.stitch, geos.stitchTop.length]} frustumCulled={false} />
+      )}
+      <group ref={bottom}>
         <mesh geometry={geos.bottom} material={m.strap} castShadow />
-        <mesh ref={keeperRef} geometry={geos.keeper} material={m.strap} />
+        <instancedMesh ref={fill(geos.holes)} args={[geos.hole, m.dark, geos.holes.length]} frustumCulled={false} />
+        {geos.stitchBottom.length > 0 && (
+          <instancedMesh key={`b${geos.stitchBottom.length}`} ref={fill(geos.stitchBottom)} args={[geos.stitch, m.stitch, geos.stitchBottom.length]} frustumCulled={false} />
+        )}
       </group>
-      {geos.stitches.length > 0 && <instancedMesh ref={stitchRef} args={[geos.stitchGeo, m.stitch, geos.stitches.length]} frustumCulled={false} />}
     </group>
   )
 }
 
-export function Bracelet({
-  m,
-  type,
-  twoTone,
-  integrated,
-  wrist,
-}: {
-  m: WatchMaterials
-  type: BraceletId
-  twoTone: boolean
-  integrated: boolean
-  wrist: number
-}) {
+export function Bracelet({ m, type, twoTone, screws, wrist }: { m: WatchMaterials; type: BraceletId; twoTone: boolean; screws: boolean; wrist: number }) {
   const path = getPath(wrist)
   if (BRACELETS[type].kind === 'strap') return <StrapBracelet m={m} type={type} path={path} />
-  return <MetalBracelet m={m} type={type as keyof typeof LAYOUTS} twoTone={twoTone} integrated={integrated} path={path} />
+  return <MetalBracelet m={m} type={type} twoTone={twoTone} screws={screws} path={path} />
 }
 
 /* ------------------------------ Fermoir / boucle ------------------------------ */
 
-export function Clasp({ m, type, wrist }: { m: WatchMaterials; type: BraceletId; wrist: number }) {
+function foldingClasp(path: BraceletPath, layout: Layout, butterfly: boolean) {
+  const L = path.length
+  const w = 19.7 * (1 - layout.taper) + (butterfly ? 2 : 0.5)
+  const satin: THREE.BufferGeometry[] = []
+  const polish: THREE.BufferGeometry[] = []
+  const add = (g: { top: THREE.BufferGeometry; side: THREE.BufferGeometry }, x: number, y: number, z: number, shiny = false) => {
+    for (const part of [g.top, g.side]) {
+      part.translate(x, y, 0)
+      bend(part, path, L, z)
+    }
+    ;(shiny ? polish : satin).push(g.top)
+    polish.push(g.side)
+  }
+  if (butterfly) {
+    // boucle papillon : deux volets qui se rejoignent au centre
+    for (const s of [-1, 1]) add(plate(w, CLASP_HALF - 0.1, 3.0, { r: 0.45, cx: 0.35, my: 10 }), 0, (s * CLASP_HALF) / 2, 0)
+  } else {
+    add(plate(w, CLASP_HALF * 2, 2.9, { r: 0.5, cx: 0.25, my: 18 }), 0, 0, 0.2)
+    // levier de sécurité rabattu et sa languette
+    add(plate(w * 0.62, 9.5, 1.1, { r: 0.4, cx: 0.15, my: 6 }), 0, CLASP_HALF - 5.2, 1.95, true)
+    add(plate(w * 0.34, 1.6, 0.8, { r: 0.3 }), 0, CLASP_HALF - 10.6, 1.9, true)
+  }
+  // poussoirs latéraux et lames de déploiement côté poignet
+  for (const s of [-1, 1]) add(plate(1.4, 4.2, 1.5, { r: 0.35 }), s * (w / 2 + 0.25), 0, 0, true)
+  add(plate(w * 0.6, CLASP_HALF * 1.8, 0.8, { r: 0.25, my: 14 }), 0, 0, -1.9, true)
+  return { satin: merge(satin), polish: merge(polish) }
+}
+
+/** Boucle ardillon : étrier arrondi, axe et ardillon posé dans le premier trou. */
+function tangBuckle(path: BraceletPath, kind: StrapKind) {
+  const L = path.length
+  const w = strapWidth(L, L)
+  const t = strapThick(kind, L)
+  const rr = (W: number, H: number, r: number, target: THREE.Shape | THREE.Path) => {
+    target.moveTo(-W / 2 + r, -H / 2)
+    target.lineTo(W / 2 - r, -H / 2)
+    target.quadraticCurveTo(W / 2, -H / 2, W / 2, -H / 2 + r)
+    target.lineTo(W / 2, H / 2 - r)
+    target.quadraticCurveTo(W / 2, H / 2, W / 2 - r, H / 2)
+    target.lineTo(-W / 2 + r, H / 2)
+    target.quadraticCurveTo(-W / 2, H / 2, -W / 2, H / 2 - r)
+    target.lineTo(-W / 2, -H / 2 + r)
+    target.quadraticCurveTo(-W / 2, -H / 2, -W / 2 + r, -H / 2)
+    return target
+  }
+  const frame = rr(w + 5, 11.5, 2.6, new THREE.Shape()) as THREE.Shape
+  frame.holes.push(rr(w + 0.9, 7.2, 1, new THREE.Path()) as THREE.Path)
+  const ring = new THREE.ExtrudeGeometry(frame, { depth: 1.3, bevelSize: 0.45, bevelThickness: 0.45, bevelSegments: 4, curveSegments: 8 }).translate(0, 0, -0.65)
+  const tongue = new RoundedBoxGeometry(1.7, 9.6, 1.1, 3, 0.5).toNonIndexed().translate(0, 0.6, t * 0.75 + 0.75)
+  const g0 = L + 3
+  return { polish: merge([bend(ring.toNonIndexed(), path, g0, t * 0.9 + 0.5), bend(tongue, path, g0, t * 0.55)]), satin: null as THREE.BufferGeometry | null }
+}
+
+export function Clasp({ m, type, screws, wrist }: { m: WatchMaterials; type: BraceletId; screws: boolean; wrist: number }) {
   const path = getPath(wrist)
   const strap = BRACELETS[type].kind === 'strap'
-  const thick = type.startsWith('leather') ? 3.6 : type === 'canvas' ? 2.6 : 4.2
-  const geos = useDisposable(() => {
-    if (strap) {
-      // boucle ardillon : cadre posé sur la bande + ardillon
-      const W = 19.5
-      const H = 7
-      const outer = new THREE.Shape()
-      outer.moveTo(-W / 2, -H / 2)
-      outer.lineTo(W / 2, -H / 2)
-      outer.lineTo(W / 2, H / 2)
-      outer.lineTo(-W / 2, H / 2)
-      outer.closePath()
-      const inner = new THREE.Path()
-      inner.moveTo(-W / 2 + 1.6, -H / 2 + 1.6)
-      inner.lineTo(-W / 2 + 1.6, H / 2 - 1.6)
-      inner.lineTo(W / 2 - 1.6, H / 2 - 1.6)
-      inner.lineTo(W / 2 - 1.6, -H / 2 + 1.6)
-      inner.closePath()
-      outer.holes.push(inner)
-      const ring = new THREE.ExtrudeGeometry(outer, { depth: 1.2, bevelEnabled: true, bevelSize: 0.35, bevelThickness: 0.35, bevelSegments: 3 })
-      ring.translate(0, 0, -0.6)
-      const tongue = new RoundedBoxGeometry(1.1, H - 0.6, 0.9, 2, 0.35).translate(0, 0, 0.9)
-      return { base: ring, cover: tongue, lip: null as THREE.BufferGeometry | null }
-    }
-    const base = new RoundedBoxGeometry(16.6, CLASP_HALF * 2, 3.4, 4, 1.2)
-    const cover = new RoundedBoxGeometry(13.6, CLASP_HALF * 2 - 4, 1.0, 3, 0.4).translate(0, -0.6, 2.0)
-    const lip = new RoundedBoxGeometry(9, 2.2, 1.4, 3, 0.5).translate(0, -CLASP_HALF + 2.4, 2.3)
-    return { base, cover, lip }
-  }, [strap, thick])
-  const matrix = useMemo(() => {
-    const f = mirror(path.at(strap ? path.length - 4 : path.length - 0.001), strap ? -1 : 1)
-    const M = new THREE.Matrix4()
-    frameMatrix(f, 0, 1, M, strap ? thick * 0.55 : -0.2)
-    return M
-  }, [path, strap, thick])
-  const group = useRef<THREE.Group>(null)
-  useLayoutEffect(() => {
-    if (!group.current) return
-    group.current.matrixAutoUpdate = false
-    group.current.matrix.copy(matrix)
-  }, [matrix])
+  const geos = useDisposable(
+    () => (strap ? tangBuckle(path, strapKind(type)) : foldingClasp(path, LAYOUTS[layoutFor(type, screws)], type === 'integrated')),
+    [path, type, strap, screws],
+  )
   return (
-    <group ref={group}>
-      <mesh geometry={geos.base} material={strap ? m.metal : m.metalBrushed} castShadow />
-      <mesh geometry={geos.cover} material={m.metal} />
-      {geos.lip && <mesh geometry={geos.lip} material={m.metal} />}
+    <group>
+      <mesh geometry={geos.polish} material={m.metal} castShadow />
+      {geos.satin && <mesh geometry={geos.satin} material={m.metalBrushed} castShadow />}
     </group>
   )
 }

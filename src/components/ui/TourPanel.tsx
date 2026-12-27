@@ -53,30 +53,30 @@ export function TourPanel() {
         <div className="eyebrow">
           {assembly ? L('Montage pas à pas', 'Step-by-step assembly') : L("Trajet de l'énergie", 'Energy path')} · {tour.step + 1}/{steps.length}
         </div>
-        <button type="button" onClick={() => useAtelier.getState().startTour(null)} className="-m-2 p-2 text-muted hover:text-ivory" aria-label={L('Quitter la visite', 'Exit tour')}>
+        <button type="button" onClick={() => useAtelier.getState().startTour(null)} className="-m-2 p-2 text-muted hover:text-fg" aria-label={L('Quitter la visite', 'Exit tour')}>
           <IconClose />
         </button>
       </div>
       <div className="mt-4 h-px w-full bg-line">
-        <div className="h-px bg-gold transition-all duration-700" style={{ width: `${pct}%` }} />
+        <div className="h-px bg-accent transition-all duration-700" style={{ width: `${pct}%` }} />
       </div>
       <h2 className="display mt-5 text-[2.1rem] leading-tight" aria-live="polite">
         {title}
       </h2>
       {assembly && (
-        <div className="mt-2 flex flex-wrap gap-x-3 text-[11px] text-muted">
+        <div className="mt-2 flex flex-wrap gap-x-3 text-xs text-muted">
           {st.parts.map((p) => (
             <span key={p}>{PART_BY_ID[p].name[lang]}</span>
           ))}
         </div>
       )}
-      <p className="mt-4 text-[13.5px] leading-relaxed text-ivory/85">{text}</p>
+      <p className="mt-4 text-sm leading-relaxed text-fg/85">{text}</p>
       {tools.length > 0 && (
         <div className="mt-4">
-          <div className="eyebrow mb-2 !text-[9.5px] !text-muted">{L('Outils', 'Tools')}</div>
+          <div className="eyebrow mb-2 text-xs !text-muted">{L('Outils', 'Tools')}</div>
           <ul className="flex flex-wrap gap-2">
             {tools.map((tl) => (
-              <li key={tl.fr} className="border border-line px-2.5 py-1 text-[11.5px] text-ivory/80">
+              <li key={tl.fr} className="border border-line px-2.5 py-1 text-xs text-fg/80">
                 {tl[lang]}
               </li>
             ))}

@@ -43,9 +43,16 @@ async function run(tag, viewport, mobile) {
 
   // Atelier
   check(/36|\d{2}/.test(await page.locator('#collection a[href="#/collection"]').innerText()), 'landing : lien vers la collection complète')
-  await page.locator('#collection li button').nth(1).click()
+  await page.locator('#collection li a').nth(1).click()
+  await page.waitForFunction(() => location.hash === '#/montre/rolex-gmt-master-ii', null, T)
+  await page.locator('h1', { hasText: 'GMT-Master II' }).waitFor(T)
+  check(true, 'fiche montre : titre')
+  const story = await page.locator('main').innerText()
+  check(/1955/.test(story) && /Pan Am/.test(story) && /€/.test(story) && /Pepsi/.test(story), 'fiche montre : année, créateur, versions et prix')
+  check((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, 'fiche montre : pas de débordement horizontal')
+  await page.getByRole('link', { name: 'Ouvrir en 3D' }).first().click()
   await page.waitForFunction(() => location.hash === '#/atelier/rolex-gmt-master-ii', null, T)
-  check(true, 'collection → atelier (#/atelier/rolex-gmt-master-ii)')
+  check(true, 'fiche montre → atelier (#/atelier/rolex-gmt-master-ii)')
   await page.waitForSelector('.scene-canvas.is-ready', T)
   const spotsOk = await page.waitForFunction(() => document.querySelectorAll('.hotspot').length > 3, null, T).then(() => true, () => false)
   check(spotsOk, 'atelier : hotspots affichés')
@@ -151,6 +158,17 @@ async function run(tag, viewport, mobile) {
   check((await page.getByRole('slider', { name: '' }).count()) >= 0 && (await page.getByText('Coupe', { exact: true }).count()) > 0, 'vue en coupe : curseur affiché')
   await page.getByRole('button', { name: 'Vue en coupe' }).first().click()
 
+  // Maisons : globe, choix d'une ville, page d'une maison
+  await page.goto(`${base}/?q=low#/maisons`, { waitUntil: 'load' })
+  await page.waitForSelector('.globe canvas', T)
+  await page.getByRole('button', { name: 'Glashütte' }).click()
+  await page.locator('.globe-label', { hasText: 'Lange' }).waitFor({ state: 'attached', timeout: 60000 })
+  check(true, 'maisons : globe et repère actif')
+  await page.getByRole('link', { name: 'A. Lange & Söhne' }).first().click()
+  await page.waitForFunction(() => location.hash === '#/maison/lange', null, T)
+  await page.locator('h1', { hasText: 'Lange' }).waitFor(T)
+  check(true, 'maison : page ouverte')
+  check((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, 'maison : pas de débordement horizontal')
   // Collection + comparateur
   await page.goto(`${base}/?q=low#/collection`, { waitUntil: 'load' })
   await page.getByPlaceholder(/Marque, modèle/).fill('nautilus')
@@ -168,8 +186,10 @@ async function run(tag, viewport, mobile) {
   await ctx.close()
 }
 
-await run('desktop 1440×900', { width: 1440, height: 900 }, false)
-await run('mobile 390×844', { width: 390, height: 844 }, true)
+// ONLY=desktop|mobile pour ne lancer qu'un format
+const only = process.env.ONLY
+if (only !== 'mobile') await run('desktop 1440×900', { width: 1440, height: 900 }, false)
+if (only !== 'desktop') await run('mobile 390×844', { width: 390, height: 844 }, true)
 await browser.close()
 console.log(failures ? `\n${failures} échec(s)` : '\nTous les tests sont passés.')
 process.exit(failures ? 1 : 0)

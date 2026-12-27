@@ -27,7 +27,7 @@ export const LANDING_KEYS: Key[] = [
   { at: 0.56, pos: [250, 60, -40], target: [0, 0, -10], focal: [-48, 0, 0], focalMobile: [0, 34, 0], explode: 1, movement: 0 },
   // Le mouvement, vu par le fond
   { at: 0.74, pos: [-58, 24, -138], target: [0, 0, -2], focal: [26, 0, 0], focalMobile: [0, 24, 0], explode: 0, movement: 1 },
-  // Collection
+  // Sortie (jamais atteinte : une section opaque recouvre la scène)
   { at: 1.0, pos: [0, 8, 200], target: [0, 0, -4], focal: [0, 30, 0], focalMobile: [0, 46, 0], explode: 0, movement: 0 },
 ]
 

@@ -8,9 +8,13 @@ export function useDisposable<T>(factory: () => T, deps: DependencyList): T {
   const value = useMemo(factory, deps)
   useEffect(
     () => () => {
-      const list: unknown[] = Array.isArray(value) ? value : typeof value === 'object' && value ? Object.values(value) : []
-      if (value && typeof (value as unknown as Disposable).dispose === 'function') (value as unknown as Disposable).dispose()
-      else list.forEach((v) => v && typeof (v as Disposable).dispose === 'function' && (v as Disposable).dispose())
+      // parcourt tableaux et objets simples jusqu'aux ressources à libérer
+      const free = (v: unknown, depth: number) => {
+        if (!v || typeof v !== 'object') return
+        if (typeof (v as Disposable).dispose === 'function') (v as Disposable).dispose()
+        else if (depth < 3 && (Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype)) Object.values(v).forEach((x) => free(x, depth + 1))
+      }
+      free(value, 0)
     },
     [value],
   )

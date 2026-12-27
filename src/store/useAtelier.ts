@@ -1,9 +1,11 @@
 import { create } from 'zustand'
 import type { Lang } from '../data/parts'
-import { DEFAULT_WATCH, WATCHES, WATCH_BY_ID, type WatchConfig, type WatchId } from '../data/watches'
+import { DEFAULT_WATCH, WATCHES, WATCH_BY_ID, type BrandId, type WatchConfig, type WatchId } from '../data/watches'
 
 export type Mode = 'normal' | 'exploded' | 'movement' | 'xray'
-export type Page = 'landing' | 'atelier' | 'collection'
+export type Page = 'landing' | 'atelier' | 'collection' | 'watch' | 'houses' | 'house'
+/** Pages qui affichent la montre 3D en direct. */
+export const hasStage = (p: Page) => p === 'landing' || p === 'atelier' || p === 'watch'
 export type TourId = 'assembly' | 'energy'
 export type Quality = 'high' | 'low'
 
@@ -23,6 +25,9 @@ const initialQuality: 'high' | 'low' =
 interface AtelierState {
   page: Page
   watchId: WatchId
+  houseId: BrandId
+  /** La scène 3D est recouverte par une section opaque : rendu suspendu. */
+  covered: boolean
   configs: Record<WatchId, WatchConfig>
   mode: Mode
   /** Cible d'éclatement 0..1 (le rendu interpole vers cette valeur). */
@@ -82,6 +87,8 @@ interface AtelierState {
 export const useAtelier = create<AtelierState>((set, get) => ({
   page: 'landing',
   watchId: DEFAULT_WATCH,
+  houseId: 'rolex',
+  covered: false,
   configs: Object.fromEntries(WATCHES.map((w) => [w.id, { ...w.defaults }])) as Record<WatchId, WatchConfig>,
   mode: 'normal',
   explode: 0,
@@ -110,7 +117,7 @@ export const useAtelier = create<AtelierState>((set, get) => ({
   screenshotNonce: 0,
   resetNonce: 0,
 
-  setPage: (page) => set({ page, selected: null, isolate: false, tour: null, quiz: false, drawerOpen: false }),
+  setPage: (page) => set({ page, covered: false, selected: null, isolate: false, tour: null, quiz: false, drawerOpen: false }),
   setWatch: (watchId) => {
     if (!WATCH_BY_ID[watchId] || watchId === get().watchId) return
     set({ watchId, selected: null, isolate: false, tour: null })

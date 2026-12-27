@@ -35,13 +35,13 @@ export const BRANDS: Record<BrandId, { name: string; founded: number; city: stri
   omega: { name: 'Omega', founded: 1848, city: 'Bienne' },
   tudor: { name: 'Tudor', founded: 1926, city: 'Genève' },
   iwc: { name: 'IWC Schaffhausen', founded: 1868, city: 'Schaffhouse' },
-  breitling: { name: 'Breitling', founded: 1884, city: 'Grenchen' },
+  breitling: { name: 'Breitling', founded: 1884, city: 'Granges' },
   zenith: { name: 'Zenith', founded: 1865, city: 'Le Locle' },
   jlc: { name: 'Jaeger-LeCoultre', founded: 1833, city: 'Le Sentier' },
   lange: { name: 'A. Lange & Söhne', founded: 1845, city: 'Glashütte' },
-  gs: { name: 'Grand Seiko', founded: 1960, city: 'Shizukuishi' },
+  gs: { name: 'Grand Seiko', founded: 1960, city: 'Shiojiri' },
   blancpain: { name: 'Blancpain', founded: 1735, city: 'Le Brassus' },
-  breguet: { name: 'Breguet', founded: 1775, city: "Paris · L'Abbaye" },
+  breguet: { name: 'Breguet', founded: 1775, city: 'Paris' },
   cartier: { name: 'Cartier', founded: 1847, city: 'Paris' },
   tag: { name: 'TAG Heuer', founded: 1860, city: 'La Chaux-de-Fonds' },
 }
@@ -113,6 +113,7 @@ export type BraceletId =
   | 'oyster'
   | 'jubilee'
   | 'president'
+  | 'link5'
   | 'integrated'
   | 'leather-brown'
   | 'leather-black'
@@ -125,6 +126,7 @@ export const BRACELETS: Record<BraceletId, { label: Bilingual; desc: Bilingual; 
   oyster: { label: { fr: 'Trois rangs', en: 'Three-row' }, desc: { fr: 'Maillons larges, sportifs', en: 'Broad, sporty links' }, kind: 'metal' },
   jubilee: { label: { fr: 'Cinq rangs', en: 'Five-row' }, desc: { fr: 'Maillons fins, habillés', en: 'Fine, dressy links' }, kind: 'metal' },
   president: { label: { fr: 'Trois rangs arrondis', en: 'Rounded three-piece' }, desc: { fr: 'Maillons semi-circulaires, or massif', en: 'Semi-circular solid gold links' }, kind: 'metal' },
+  link5: { label: { fr: 'Cinq rangs à filets', en: 'Five-row, polished lines' }, desc: { fr: 'Rang central satiné, filets polis', en: 'Satin centre, polished lines' }, kind: 'metal' },
   integrated: { label: { fr: 'Intégré', en: 'Integrated' }, desc: { fr: 'Maillons en H, dans la continuité du boîtier', en: 'H-links flowing from the case' }, kind: 'metal' },
   'leather-brown': { label: { fr: 'Alligator brun', en: 'Brown alligator' }, desc: { fr: 'Cuir cousu main, boucle ardillon', en: 'Hand-stitched leather, tang buckle' }, kind: 'strap' },
   'leather-black': { label: { fr: 'Alligator noir', en: 'Black alligator' }, desc: { fr: 'Cuir cousu main, boucle ardillon', en: 'Hand-stitched leather, tang buckle' }, kind: 'strap' },
@@ -641,9 +643,9 @@ export const WATCHES: WatchDef[] = [
     style: { diameter: 42, indices: 'short', hands: 'baton', pattern: 'matte', lugs: 'classic', chrono: 'tri', print: { top: ['PROFESSIONAL'], bottom: [] } },
     bezels: [B.tachy('alu', 'Aluminium noir', 'Black aluminium', '#111112'), B.tachy('ceramic', 'Céramique noire', 'Black ceramic', '#0a0a0b')],
     dials: ['black', 'white', 'silver'],
-    bracelets: ['oyster', 'leather-black', 'canvas'],
+    bracelets: ['link5', 'leather-black', 'canvas'],
     metals: ['steel', 'yellow', 'white'],
-    defaults: { dial: 'black', bezel: 'alu', bracelet: 'oyster', metal: 'steel' },
+    defaults: { dial: 'black', bezel: 'alu', bracelet: 'link5', metal: 'steel' },
   },
   {
     id: 'omega-seamaster-300m',
@@ -658,9 +660,9 @@ export const WATCHES: WatchDef[] = [
     style: { diameter: 42, indices: 'dive', hands: 'sword', pattern: 'waves', lugs: 'classic', date: true, print: { top: ['ANTIMAGNETIC', 'CHRONOMÈTRE'], bottom: ['300 m ⁄ 1000 ft'] } },
     bezels: [B.dive('blue', 'Céramique bleue', 'Blue ceramic', '#14295a'), B.dive('black', 'Céramique noire', 'Black ceramic', '#0a0a0b')],
     dials: ['blue', 'black', 'white'],
-    bracelets: ['oyster', 'rubber-blue', 'rubber-black'],
+    bracelets: ['link5', 'rubber-blue', 'rubber-black'],
     metals: ['steel', 'titanium', 'twotone'],
-    defaults: { dial: 'blue', bezel: 'blue', bracelet: 'oyster', metal: 'steel' },
+    defaults: { dial: 'blue', bezel: 'blue', bracelet: 'link5', metal: 'steel' },
   },
   {
     id: 'omega-aqua-terra',
@@ -675,9 +677,9 @@ export const WATCHES: WatchDef[] = [
     style: { diameter: 41, indices: 'obus', hands: 'leaf', pattern: 'horizontal', lugs: 'classic', date: true, print: { top: ['ANTIMAGNETIC', 'CHRONOMÈTRE'], bottom: [] } },
     bezels: [B.thin],
     dials: ['blue', 'slate', 'green', 'silver'],
-    bracelets: ['oyster', 'leather-blue', 'rubber-blue'],
+    bracelets: ['link5', 'leather-blue', 'rubber-blue'],
     metals: ['steel', 'twotone-rose'],
-    defaults: { dial: 'blue', bezel: 'thin', bracelet: 'oyster', metal: 'steel' },
+    defaults: { dial: 'blue', bezel: 'thin', bracelet: 'link5', metal: 'steel' },
   },
 
   /* ================================= TUDOR ================================= */
@@ -730,7 +732,7 @@ export const WATCHES: WatchDef[] = [
     style: { diameter: 40, indices: 'arabic', hands: 'sword', pattern: 'matte', lugs: 'classic', date: true, print: { top: ["PILOT'S WATCH"], bottom: ['AUTOMATIC'] } },
     bezels: [B.thin],
     dials: ['black', 'navy', 'green'],
-    bracelets: ['leather-brown', 'leather-black', 'oyster'],
+    bracelets: ['leather-brown', 'leather-black', 'link5'],
     metals: ['steel'],
     defaults: { dial: 'navy', bezel: 'thin', bracelet: 'leather-brown', metal: 'steel' },
   },
@@ -766,7 +768,7 @@ export const WATCHES: WatchDef[] = [
     style: { diameter: 43, indices: 'short', hands: 'baton', pattern: 'sunburst', lugs: 'classic', date: true, chrono: 'tri', print: { top: ['CHRONOMETER'], bottom: [] } },
     bezels: [{ id: 'slide', label: T('Règle à calcul', 'Slide rule'), style: 'slide', insert: null }],
     dials: ['black', 'blue', 'green', 'silver'],
-    bracelets: ['leather-black', 'leather-brown', 'oyster'],
+    bracelets: ['leather-black', 'leather-brown', 'link5'],
     metals: ['steel', 'rose'],
     defaults: { dial: 'blue', bezel: 'slide', bracelet: 'leather-black', metal: 'steel' },
   },
@@ -785,9 +787,9 @@ export const WATCHES: WatchDef[] = [
     style: { diameter: 41, indices: 'short', hands: 'baton', pattern: 'lacquer', lugs: 'classic', date: true, chrono: 'tri', print: { top: ['HIGH FREQUENCY'], bottom: ['1/10 s'] } },
     bezels: [B.tachy('ceramic', 'Céramique noire', 'Black ceramic', '#0a0a0b')],
     dials: ['white', 'black'],
-    bracelets: ['oyster', 'rubber-black'],
+    bracelets: ['link5', 'rubber-black'],
     metals: ['steel', 'rose'],
-    defaults: { dial: 'white', bezel: 'ceramic', bracelet: 'oyster', metal: 'steel' },
+    defaults: { dial: 'white', bezel: 'ceramic', bracelet: 'link5', metal: 'steel' },
   },
 
   /* ============================= JAEGER-LECOULTRE ============================= */
@@ -814,7 +816,7 @@ export const WATCHES: WatchDef[] = [
     id: 'lange-saxonia-thin',
     brand: 'lange',
     name: 'Saxonia Thin',
-    reference: '211.026',
+    reference: '201.033',
     year: 2015,
     category: 'dress',
     tagline: T('La rigueur saxonne', 'Saxon rigour'),
@@ -843,9 +845,9 @@ export const WATCHES: WatchDef[] = [
     style: { diameter: 41, indices: 'obus', hands: 'dauphine', handColor: 'blued', pattern: 'grain', lugs: 'classic', date: true, lume: false, print: { top: [], bottom: ['GLIDING SECONDS'] } },
     bezels: [B.thin],
     dials: ['white', 'silver'],
-    bracelets: ['oyster', 'leather-black'],
+    bracelets: ['link5', 'leather-black'],
     metals: ['titanium', 'steel'],
-    defaults: { dial: 'white', bezel: 'thin', bracelet: 'oyster', metal: 'titanium' },
+    defaults: { dial: 'white', bezel: 'thin', bracelet: 'link5', metal: 'titanium' },
   },
 
   /* ================================= BLANCPAIN ================================= */
@@ -900,9 +902,9 @@ export const WATCHES: WatchDef[] = [
     style: { diameter: 42, indices: 'roman', hands: 'sword', handColor: 'blued', pattern: 'guilloche', lugs: 'classic', crownGuards: true, date: true, lume: false, print: { top: [], bottom: [] } },
     bezels: [B.smooth],
     dials: ['silver', 'navy'],
-    bracelets: ['oyster', 'leather-black', 'leather-blue'],
+    bracelets: ['link5', 'leather-black', 'leather-blue'],
     metals: ['steel', 'yellow', 'rose'],
-    defaults: { dial: 'silver', bezel: 'smooth', bracelet: 'oyster', metal: 'steel' },
+    defaults: { dial: 'silver', bezel: 'smooth', bracelet: 'link5', metal: 'steel' },
   },
 
   /* ================================= TAG HEUER ================================= */

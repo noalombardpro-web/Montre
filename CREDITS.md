@@ -20,8 +20,12 @@ Studio procédural (`@react-three/drei` `<Lightformer>`) — aucun fichier HDRI.
 
 ## Polices
 
-- **Cormorant Garamond** — Christian Thalmann (Catharsis Fonts), SIL Open Font License 1.1, via `@fontsource/cormorant-garamond`.
-- **Inter** — Rasmus Andersson, SIL Open Font License 1.1, via `@fontsource-variable/inter`.
+- **Bodoni Moda** — Owen Earl, SIL Open Font License 1.1, via `@fontsource-variable/bodoni-moda`.
+- **Instrument Sans** — Rodrigo Fuenzalida et Jordan Egstad, SIL Open Font License 1.1, via `@fontsource-variable/instrument-sans`.
+
+## Cartes
+
+Contours et terres du globe : **Natural Earth** (domaine public), via `world-atlas`.
 
 ## Bibliothèques
 

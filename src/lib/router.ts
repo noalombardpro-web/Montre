@@ -1,16 +1,24 @@
 import { useEffect } from 'react'
-import { BRACELETS, DIAL_COLORS, METALS, WATCH_BY_ID, type WatchConfig, type WatchId } from '../data/watches'
+import { BRACELETS, BRANDS, DIAL_COLORS, METALS, WATCH_BY_ID, type BrandId, type WatchConfig, type WatchId } from '../data/watches'
 import { useAtelier, type Page } from '../store/useAtelier'
 
 /**
  * Routage par hash (compatible hébergement statique) :
  *   #/                                  landing
  *   #/collection                        collection complète
+ *   #/montre/<modèle>                   histoire d'une montre
+ *   #/maisons                           globe des maisons
+ *   #/maison/<maison>                   histoire d'une maison
  *   #/atelier/<modèle>                  atelier
  *   #/atelier/<modèle>/<cadran>.<lunette>.<bracelet>.<métal>   configuration partagée
  */
-export function parseHash(hash = location.hash): { page: Page; watch?: WatchId; config?: Partial<WatchConfig> } {
+export function parseHash(hash = location.hash): { page: Page; watch?: WatchId; house?: BrandId; config?: Partial<WatchConfig> } {
   if (/^#\/collection/.test(hash)) return { page: 'collection' }
+  if (/^#\/maisons/.test(hash)) return { page: 'houses' }
+  const house = hash.match(/^#\/maison\/(\w+)/)?.[1]
+  if (house) return house in BRANDS ? { page: 'house', house: house as BrandId } : { page: 'houses' }
+  const story = hash.match(/^#\/montre\/([\w-]+)/)?.[1]
+  if (story) return WATCH_BY_ID[story] ? { page: 'watch', watch: story } : { page: 'collection' }
   const m = hash.match(/^#\/atelier(?:\/([\w-]+))?(?:\/([\w.-]+))?/)
   if (m) {
     const watch = m[1] && WATCH_BY_ID[m[1]] ? m[1] : undefined
@@ -29,9 +37,9 @@ export function parseHash(hash = location.hash): { page: Page; watch?: WatchId; 
   return { page: 'landing' }
 }
 
-export function navigate(page: Page, watch?: WatchId) {
+export function navigate(page: 'landing' | 'collection' | 'houses' | 'atelier' | 'watch', watch?: WatchId) {
   const id = watch ?? useAtelier.getState().watchId
-  location.hash = page === 'atelier' ? `#/atelier/${id}` : page === 'collection' ? '#/collection' : '#/'
+  location.hash = { landing: '#/', collection: '#/collection', houses: '#/maisons', atelier: `#/atelier/${id}`, watch: `#/montre/${id}` }[page]
 }
 
 /** Lien partageable vers la configuration courante. */
@@ -46,16 +54,18 @@ export function useHashRouter() {
     const apply = () => {
       const r = parseHash()
       const s = useAtelier.getState()
+      const moved = r.page !== s.page || (r.page === 'watch' && r.watch !== s.watchId) || (r.page === 'house' && r.house !== s.houseId)
       if (r.watch) s.setWatch(r.watch)
+      if (r.house) s.set({ houseId: r.house })
       if (r.watch && r.config) {
         const id = r.watch
         useAtelier.setState((st) => ({ configs: { ...st.configs, [id]: { ...st.configs[id], ...r.config } } }))
       }
       if (r.page !== s.page) {
         s.setPage(r.page)
-        if (r.page === 'atelier') s.setMode('normal')
-        window.scrollTo(0, 0)
+        s.setMode('normal')
       }
+      if (moved) window.scrollTo(0, 0)
     }
     apply()
     window.addEventListener('hashchange', apply)
