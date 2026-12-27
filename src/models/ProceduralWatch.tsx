@@ -248,12 +248,12 @@ export function ProceduralWatch({ id, config, high }: { id: WatchId; config: Wat
 
       {show('bracelet') && (
         <Part id="bracelet">
-          <Bracelet m={m} type={config.bracelet} twoTone={twoTone} integrated={style.lugs === 'integrated'} wrist={wrist} />
+          <Bracelet m={m} type={config.bracelet} twoTone={twoTone} screws={!!bezel.screws} wrist={wrist} />
         </Part>
       )}
       {show('clasp') && (
         <Part id="clasp">
-          <Clasp m={m} type={config.bracelet} wrist={wrist} />
+          <Clasp m={m} type={config.bracelet} screws={!!bezel.screws} wrist={wrist} />
         </Part>
       )}
       {stage >= STAGES && <ExplodeLines watch={watch} config={config} />}

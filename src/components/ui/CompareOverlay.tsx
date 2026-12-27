@@ -35,25 +35,25 @@ export function CompareOverlay({ onClose, onOpen }: { onClose: () => void; onOpe
   rows.push({ label: L('Maison fondée', 'House founded'), values: watches.map((w) => `${BRANDS[w.brand].founded} · ${BRANDS[w.brand].city}`) })
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={L('Comparateur', 'Comparison')} className="fixed inset-0 z-[70] overflow-y-auto bg-ink/85 p-3 backdrop-blur-md md:p-10" onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-label={L('Comparateur', 'Comparison')} className="fixed inset-0 z-[70] overflow-y-auto bg-surface/85 p-3 backdrop-blur-md md:p-10" onClick={onClose}>
       <div className="glass mx-auto max-w-5xl p-5 md:p-8" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <div className="eyebrow">{L('Comparateur', 'Comparison')}</div>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label={L('Fermer', 'Close')} className="-m-2 p-2 text-muted hover:text-ivory">
+          <button ref={closeRef} type="button" onClick={onClose} aria-label={L('Fermer', 'Close')} className="-m-2 p-2 text-muted hover:text-fg">
             <IconClose />
           </button>
         </div>
         <div className="mt-6 overflow-x-auto">
-          <table className="w-full min-w-[560px] border-collapse text-left text-[13px]">
+          <table className="w-full min-w-[560px] border-collapse text-left text-sm">
             <thead>
               <tr>
                 <th className="w-40" />
                 {watches.map((w) => (
                   <th key={w.id} className="px-3 pb-5 align-bottom font-normal">
                     <WatchImage def={w} size={84} className="h-[84px] w-[84px]" />
-                    <div className="eyebrow mt-3 !text-[9px]">{BRANDS[w.brand].name}</div>
+                    <div className="eyebrow mt-3 text-xs">{BRANDS[w.brand].name}</div>
                     <div className="display mt-1 text-2xl">{w.name}</div>
-                    <button type="button" className="mt-2 text-[10px] uppercase tracking-[0.22em] text-champagne hover:underline" onClick={() => onOpen(w.id)}>
+                    <button type="button" className="mt-2 text-xs text-accent hover:underline" onClick={() => onOpen(w.id)}>
                       {L('Ouvrir en 3D', 'Open in 3D')} →
                     </button>
                   </th>
@@ -63,11 +63,11 @@ export function CompareOverlay({ onClose, onOpen }: { onClose: () => void; onOpe
             <tbody>
               {rows.map((r) => (
                 <tr key={r.label} className="border-t border-line">
-                  <th scope="row" className="py-3 pr-3 align-top text-[10px] font-normal uppercase tracking-[0.22em] text-muted">
+                  <th scope="row" className="py-3 pr-3 align-top text-xs font-normal text-muted">
                     {r.label}
                   </th>
                   {r.values.map((v, i) => (
-                    <td key={i} className={`px-3 py-3 align-top ${r.best === i && watches.length > 1 ? 'text-champagne' : 'text-ivory/85'}`}>
+                    <td key={i} className={`px-3 py-3 align-top ${r.best === i && watches.length > 1 ? 'text-accent' : 'text-fg/85'}`}>
                       {v}
                     </td>
                   ))}

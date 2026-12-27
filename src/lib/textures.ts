@@ -1,10 +1,14 @@
+import type { DialBrand, DialFont, Emblem } from '../data/dialBrands'
 import * as THREE from 'three'
 import type { DialPattern, WatchStyle } from '../data/watches'
 import { DATE_WIN, DAY_WIN, hourPos, numeralBlocked, type DialLayout } from '../models/dialLayout'
 
 const TAU = Math.PI * 2
-const SERIF = '"Cormorant Garamond", "Times New Roman", serif'
-const SANS = '"Inter Variable", "Helvetica Neue", Arial, sans-serif'
+const SERIF = '"Bodoni Moda Variable", "Times New Roman", serif'
+const GARAMOND = '"EB Garamond Variable", Garamond, "Times New Roman", serif'
+const GOTHIC = '"UnifrakturCook", "Times New Roman", serif'
+const DIAL_FONTS: Record<DialFont, string> = { roman: GARAMOND, sans: '"Instrument Sans Variable", "Helvetica Neue", Arial, sans-serif', didone: SERIF, gothic: GOTHIC }
+const SANS = '"Instrument Sans Variable", "Helvetica Neue", Arial, sans-serif'
 
 function canvas(size: number) {
   const c = document.createElement('canvas')
@@ -38,6 +42,12 @@ function text(
   ctx.textBaseline = 'middle'
   if (opts.spacing) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${opts.spacing * 100}px`
   ctx.fillText(str, 0, 0)
+  // les déliés de la Didone disparaissent à l'échelle du cadran : on les épaissit
+  if (opts.font === SERIF || opts.font === GARAMOND) {
+    ctx.strokeStyle = ctx.fillStyle
+    ctx.lineWidth = opts.size * (opts.font === SERIF ? 3 : 2)
+    ctx.strokeText(str, 0, 0)
+  }
   ctx.restore()
 }
 
@@ -131,6 +141,7 @@ export interface DialPrint {
   size: number
   style: WatchStyle
   layout: DialLayout
+  brand: DialBrand
 }
 
 const ROMAN = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI']
@@ -224,6 +235,131 @@ function drawPattern(ctx: CanvasRenderingContext2D, pattern: DialPattern, R: num
   ctx.restore()
 }
 
+/** Emblème simplifié, centré sur (0, y), haut de `h` mm. */
+function drawEmblem(ctx: CanvasRenderingContext2D, kind: Emblem, y: number, h: number) {
+  const poly = (pts: number[][]) => {
+    ctx.beginPath()
+    pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)))
+    ctx.closePath()
+  }
+  const shield = () => {
+    ctx.beginPath()
+    ctx.moveTo(-0.44, 0.5)
+    ctx.lineTo(0.44, 0.5)
+    ctx.lineTo(0.44, 0)
+    ctx.quadraticCurveTo(0.4, -0.34, 0, -0.5)
+    ctx.quadraticCurveTo(-0.4, -0.34, -0.44, 0)
+    ctx.closePath()
+  }
+  if (kind === 'ap') return text(ctx, 'AP', 0, y, { size: h * 1.25, font: GARAMOND, weight: 600, spacing: -h * 0.12 })
+  if (kind === 'gs') return text(ctx, 'GS', 0, y, { size: h * 1.25, font: GOTHIC, weight: 700 })
+  ctx.save()
+  ctx.translate(0, y)
+  ctx.scale(h, h)
+  ctx.strokeStyle = ctx.fillStyle
+  ctx.lineJoin = 'round'
+  if (kind === 'crown') {
+    const tips = [[-0.62, 0.2], [-0.34, 0.4], [0, 0.47], [0.34, 0.4], [0.62, 0.2]]
+    const feet = [-0.36, -0.2, 0, 0.2, 0.36]
+    tips.forEach(([tx, ty], i) => {
+      poly([[feet[i] - 0.1, -0.3], [tx, ty], [feet[i] + 0.1, -0.3]])
+      ctx.fill()
+      ctx.beginPath()
+      ctx.arc(tx, ty, 0.085, 0, TAU)
+      ctx.fill()
+    })
+    ctx.lineWidth = 0.1
+    ctx.beginPath()
+    ctx.ellipse(0, -0.38, 0.4, 0.1, 0, 0, TAU)
+    ctx.stroke()
+  } else if (kind === 'omega') {
+    ctx.lineWidth = 0.15
+    ctx.beginPath()
+    ctx.moveTo(-0.52, -0.42)
+    ctx.lineTo(-0.2, -0.42)
+    ctx.arc(0, 0.07, 0.4, -2.12, -1.02, true)
+    ctx.lineTo(0.52, -0.42)
+    ctx.stroke()
+  } else if (kind === 'shield') {
+    shield()
+    ctx.fill()
+  } else if (kind === 'star') {
+    poly(Array.from({ length: 10 }, (_, i) => {
+      const a = Math.PI / 2 + (i * TAU) / 10
+      const r = i % 2 ? 0.21 : 0.54
+      return [Math.cos(a) * r, Math.sin(a) * r]
+    }))
+    ctx.fill()
+  } else if (kind === 'cross') {
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 2)
+      poly([[0, 0.05], [0.29, 0.52], [0, 0.38], [-0.29, 0.52]])
+      ctx.fill()
+    }
+  } else if (kind === 'wings') {
+    ctx.lineWidth = 0.09
+    for (const k of [-1, 1])
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath()
+        ctx.moveTo(k * 0.32, 0.2 - i * 0.2)
+        ctx.quadraticCurveTo(k * 0.8, 0.34 - i * 0.2, k * (1.5 - i * 0.3), 0.34 - i * 0.22)
+        ctx.stroke()
+      }
+    ctx.restore()
+    return text(ctx, 'B', 0, y, { size: h * 1.1, font: GARAMOND, weight: 700 })
+  } else if (kind === 'tag') {
+    ctx.lineWidth = 0.05
+    shield()
+    ctx.stroke()
+    ctx.restore()
+    text(ctx, 'TAG', 0, y + h * 0.22, { size: h * 0.27, weight: 700 })
+    text(ctx, 'HEUER', 0, y - h * 0.06, { size: h * 0.215, weight: 700 })
+    return
+  }
+  ctx.restore()
+}
+
+/** Marque, emblème, nom du modèle et mentions du cadran. */
+function drawSignature(ctx: CanvasRenderingContext2D, o: DialPrint) {
+  const { layout: L, brand: b, style: s } = o
+  ctx.fillStyle = o.print
+  const line = (str: string, x: number, y: number, size: number) =>
+    str.startsWith('~')
+      ? text(ctx, str.slice(1), x, y, { size: size * 1.9, font: GARAMOND, weight: 600, italic: true })
+      : text(ctx, str, x, y, { size, weight: 500, spacing: size * 0.12 })
+
+  if (s.chrono === 'vertical') {
+    // compteurs à 12 h et 6 h : la signature se loge de part et d'autre du centre
+    text(ctx, b.text, 6.4, 0.7, { size: b.size, font: DIAL_FONTS[b.font], weight: b.weight, spacing: b.spacing })
+    if (b.sub) line(b.sub, 6.4, -0.6, 0.6)
+    s.print.bottom.forEach((t, i) => line(t, -6.4, 0.5 - i, 0.6))
+  } else {
+    let y = L.topY
+    if (b.emblem === 'tag') drawEmblem(ctx, 'tag', y, 3.2)
+    else if (b.emblem) drawEmblem(ctx, b.emblem, y + 1.8, 1.65)
+    if (b.text) text(ctx, b.text, 0, y, { size: b.size, font: DIAL_FONTS[b.font], weight: b.weight, spacing: b.spacing })
+    else y -= 0.9
+    y -= 1.3
+    for (const t of [...(b.sub ? [b.sub] : []), ...s.print.top]) {
+      line(t, 0, y, 0.66)
+      y -= t.startsWith('~') ? 1.05 : 0.88
+    }
+    s.print.bottom.forEach((t, i) => line(t, 0, L.bottomY - i * 0.92, i === 0 ? 0.72 : 0.58))
+  }
+  const six = L.subdials.find((d) => d.y < -5 && Math.abs(d.x) < 1)
+  if (s.print.arc && six) {
+    ctx.save()
+    ctx.translate(six.x, six.y)
+    ctx.fillStyle = s.print.arc.color
+    arcText(ctx, s.print.arc.text, six.r + 0.65, Math.PI / 2, 0.85, 0.12, SANS, 700)
+    ctx.restore()
+  }
+  // « Swiss made » de part et d'autre de l'index de 6 h
+  ctx.fillStyle = o.print
+  const rf = o.R - 2.0
+  b.foot.forEach((t, i) => t && arcText(ctx, t, rf, -Math.PI / 2 + (i ? 1 : -1) * 0.155, 0.46, 0.07, SANS, 500, true))
+}
+
 /** Texture du cadran : fond, motif, chemin de fer, chiffres, impressions, compteurs, guichets. */
 export function makeDialTexture(o: DialPrint) {
   const { c, ctx } = canvas(o.size)
@@ -305,12 +441,7 @@ export function makeDialTexture(o: DialPrint) {
     }
   }
 
-  // Impressions génériques (aucune marque reproduite)
-  ctx.fillStyle = o.print
-  text(ctx, 'ATELIER', 0, L.topY, { size: 1.5, font: SERIF, weight: 600, spacing: 0.25 })
-  s.print.top.forEach((line, i) => text(ctx, line, 0, L.topY - 1.6 - i * 1.0, { size: 0.6, weight: 500, spacing: 0.1 }))
-  s.print.bottom.forEach((line, i) => text(ctx, line, 0, L.bottomY - i * 1.05, { size: i === 0 ? 0.62 : 0.5, weight: 500, spacing: 0.06 }))
-  if (!L.subdials.some((d) => d.y < -5) && !L.moon) text(ctx, '· AT ·', 0, -(R - 2.2), { size: 0.42, weight: 500, spacing: 0.06 })
+  drawSignature(ctx, o)
 
   // Compteurs auxiliaires
   for (const d of L.subdials) {
@@ -535,8 +666,8 @@ export function makeBezelTexture(o: { style: InsertStyle; base: string; base2?: 
       ctx.lineTo(Math.cos(a) * (R - band * 0.16), Math.sin(a) * (R - band * 0.16))
       ctx.stroke()
     }
-    arcText(ctx, 'TACHYMÈTRE', mid - band * 0.1, clock(0.88), band * 0.3, band * 0.07, SANS, 600)
-    arcText(ctx, 'UNITÉS PAR HEURE', mid - band * 0.1, clock(0.5), band * 0.24, band * 0.05, SANS, 500, true)
+    // seul arc sans graduation : entre 60 et 400
+    arcText(ctx, 'TACHYMÈTRE', mid - band * 0.12, clock(0.078), band * 0.24, band * 0.03, SANS, 600)
   }
   return finish(c)
 }
@@ -564,7 +695,8 @@ export function makeDayTexture(names: string[], today: number, R: number, size =
   ctx.fillStyle = '#0d0d0f'
   names.forEach((n, i) => {
     const a = Math.PI / 2 + ((i - today) / 7) * TAU
-    text(ctx, n.toUpperCase(), Math.cos(a) * r, Math.sin(a) * r, { size: 1.55, angle: a - Math.PI / 2, font: SANS, weight: 700, spacing: 0.06 })
+    // les noms longs (WEDNESDAY) sont réduits pour tenir dans le guichet
+    text(ctx, n.toUpperCase(), Math.cos(a) * r, Math.sin(a) * r, { size: Math.min(1.55, (DAY_WIN.w - 0.8) / (n.length * 0.75)), angle: a - Math.PI / 2, font: SANS, weight: 700, spacing: 0.06 })
   })
   return finish(c)
 }
@@ -604,38 +736,74 @@ export function makeMoonTexture(R: number, orbit: number, size = 1024) {
 }
 
 /** Grain de cuir / caoutchouc / toile (bumpMap). */
-export function makeStrapGrain(kind: 'leather' | 'rubber' | 'canvas', size = 512) {
+export function makeStrapGrain(kind: 'leather' | 'rubber' | 'canvas', size = 1024) {
+  // une tuile = 20 × 20 mm de bracelet ; sert à la fois de relief et de teinte
   const { c, ctx } = canvas(size)
-  ctx.fillStyle = '#808080'
-  ctx.fillRect(0, 0, size, size)
+  const mm = size / 20
   if (kind === 'leather') {
-    // écailles d'alligator : cellules irrégulières
-    for (let i = 0; i < 220; i++) {
-      const x = Math.random() * size
-      const y = Math.random() * size
-      const w = 18 + Math.random() * 30
-      const h = 14 + Math.random() * 22
-      ctx.fillStyle = `rgba(255,255,255,${0.15 + Math.random() * 0.2})`
-      ctx.beginPath()
-      ctx.ellipse(x, y, w / 2, h / 2, Math.random() * 0.4, 0, TAU)
-      ctx.fill()
-      ctx.strokeStyle = 'rgba(0,0,0,0.55)'
-      ctx.lineWidth = 2.5
-      ctx.stroke()
-    }
+    // alligator : grandes écailles carrées au centre, plus petites et rondes vers les bords
+    ctx.fillStyle = '#6e6e6e'
+    ctx.fillRect(0, 0, size, size)
+    const cols = [1.3, 1.6, 2.1, 3.1, 3.8, 3.1, 2.1, 1.6, 1.3]
+    let x = 0
+    cols.forEach((w, k) => {
+      const edge = Math.abs(k - 4) / 4
+      const n = Math.round(20 / (4 - edge * 2.2))
+      const h = 20 / n
+      const phase = (k % 2) * h * 0.5
+      for (let i = -1; i <= n; i++) {
+        const jx = (Math.random() - 0.5) * 0.12
+        const g = 0.13
+        const X0 = (x + g + jx) * mm
+        const Y0 = (i * h + phase + g) * mm
+        const W = (w - 2 * g) * mm
+        const H = (h - 2 * g) * mm
+        const shade = 205 + ((i + n) % n % 3) * 14
+        const grad = ctx.createRadialGradient(X0 + W / 2, Y0 + H / 2, 0, X0 + W / 2, Y0 + H / 2, Math.max(W, H) * 0.62)
+        grad.addColorStop(0, `rgb(${shade + 20},${shade + 20},${shade + 20})`)
+        grad.addColorStop(0.75, `rgb(${shade},${shade},${shade})`)
+        grad.addColorStop(1, '#8c8c8c')
+        ctx.fillStyle = grad
+        ctx.beginPath()
+        ctx.roundRect(X0, Y0, W, H, Math.min(W, H) * (0.22 + edge * 0.28))
+        ctx.fill()
+      }
+      x += w
+    })
   } else if (kind === 'canvas') {
-    for (let i = 0; i < size; i += 4) {
-      ctx.fillStyle = i % 8 ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.25)'
-      ctx.fillRect(0, i, size, 2)
-      ctx.fillRect(i, 0, 2, size)
-    }
+    ctx.fillStyle = '#8a8a8a'
+    ctx.fillRect(0, 0, size, size)
+    const n = 40
+    const s = size / n
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < n; j++) {
+        const over = (i + j) % 2 === 0
+        const v = over ? 235 : 185
+        ctx.fillStyle = `rgb(${v},${v},${v})`
+        ctx.beginPath()
+        if (over) ctx.roundRect(i * s, j * s + s * 0.14, s, s * 0.72, s * 0.3)
+        else ctx.roundRect(i * s + s * 0.14, j * s, s * 0.72, s, s * 0.3)
+        ctx.fill()
+      }
   } else {
-    for (let i = 0; i < size; i += 16) {
-      ctx.fillStyle = 'rgba(0,0,0,0.35)'
-      ctx.fillRect(0, i, size, 3)
+    // caoutchouc : deux gorges longitudinales, grain très fin
+    ctx.fillStyle = '#e6e6e6'
+    ctx.fillRect(0, 0, size, size)
+    for (let i = 0; i < 9000; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.05)'
+      ctx.fillRect(Math.random() * size, Math.random() * size, 2, 2)
+    }
+    for (const x of [6.2, 13.8]) {
+      const g = ctx.createLinearGradient((x - 0.7) * mm, 0, (x + 0.7) * mm, 0)
+      g.addColorStop(0, 'rgba(60,60,60,0)')
+      g.addColorStop(0.35, 'rgba(60,60,60,1)')
+      g.addColorStop(0.65, 'rgba(60,60,60,1)')
+      g.addColorStop(1, 'rgba(60,60,60,0)')
+      ctx.fillStyle = g
+      ctx.fillRect((x - 0.7) * mm, 0, 1.4 * mm, size)
     }
   }
-  const t = finish(c, false, 4)
+  const t = finish(c, false, 8)
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   return t
 }
@@ -697,7 +865,7 @@ export function makeGenevaStripes(size = 512, stripes = 7) {
 }
 
 /** Masse oscillante : gravure en arc + brossage circulaire. */
-export function makeRotorTexture(R: number, size = 1024) {
+export function makeRotorTexture(R: number, brand: DialBrand, size = 1024) {
   const { c, ctx } = canvas(size)
   worldCtx(ctx, size, R)
   ctx.fillStyle = '#b9bcc2'
@@ -712,7 +880,7 @@ export function makeRotorTexture(R: number, size = 1024) {
   }
   ctx.globalAlpha = 1
   ctx.fillStyle = '#c8a660'
-  arcText(ctx, 'ATELIER', 10.9, -Math.PI / 2, 1.5, 0.45, SERIF, 700, true)
+  arcText(ctx, brand.rotor ?? brand.text, 10.9, -Math.PI / 2, 1.5, 0.3, DIAL_FONTS[brand.font], brand.weight, true)
   ctx.fillStyle = '#8a8d93'
   arcText(ctx, 'AUTOMATIQUE · 31 RUBIS', 8.6, -Math.PI / 2, 0.75, 0.12, SANS, 600, true)
   return finish(c)

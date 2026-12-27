@@ -47,12 +47,12 @@ export function Atelier() {
           {BRANDS[watch.brand].name} · {CATEGORIES[watch.category][lang]}
         </div>
         <div className="display mt-2 text-3xl md:text-5xl [@media(max-height:820px)]:md:text-4xl">{watch.name}</div>
-        <p className="mt-2 hidden max-w-sm text-[12.5px] leading-relaxed text-ivory/60 md:block [@media(max-height:900px)]:!hidden">{watch.intro[lang]}</p>
-        <dl className="mt-4 hidden grid-cols-4 gap-4 md:grid [@media(max-height:820px)]:!hidden">
+        <p className="mt-2 hidden max-w-sm text-sm leading-relaxed text-fg/60 md:block [@media(max-height:900px)]:!hidden">{watch.intro[lang]}</p>
+        <dl className="mt-4 hidden flex-wrap gap-x-6 gap-y-2 md:flex [@media(max-height:820px)]:!hidden">
           {[specs[0], specs[2], specs[3], specs[5]].map((sp) => (
             <div key={sp.label}>
-              <dt className="text-[9px] uppercase tracking-[0.26em] text-muted">{sp.label}</dt>
-              <dd className="mt-1 font-serif text-[15px] text-ivory/90">{sp.value}</dd>
+              <dt className="text-xs text-muted">{sp.label}</dt>
+              <dd className="mt-1 whitespace-nowrap font-serif text-[15px] text-fg/90">{sp.value}</dd>
             </div>
           ))}
         </dl>

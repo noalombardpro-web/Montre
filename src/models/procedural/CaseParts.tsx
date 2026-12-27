@@ -11,13 +11,13 @@ function lugGeometry(integrated: boolean) {
   if (integrated) {
     // épaulement large qui prolonge le boîtier jusqu'au bracelet (montres à bracelet intégré)
     const profile: P2[] = [
-      [13.5, -2.4],
+      [15.9, -2.4],
       [19.5, -2.3],
       [22.6, -1.6],
       [23.2, 0.2],
       [22.4, 1.9],
       [19.4, 3.2],
-      [13.5, 4.3],
+      [15.9, 4.3],
     ]
     const one = extrudeZ(smoothShape(profile, [], 90), 22.6, 0, 0.5, 12)
     one.applyMatrix4(SIDE)

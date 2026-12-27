@@ -18,15 +18,15 @@ function Group({ label, value, children }: { label: string; value: string; child
   return (
     <fieldset className="border-t border-line pt-5">
       <legend className="flex w-full items-baseline justify-between">
-        <span className="eyebrow !text-[9.5px] !text-muted">{label}</span>
+        <span className="eyebrow text-xs !text-muted">{label}</span>
       </legend>
-      <div className="mb-3 mt-1 font-serif text-lg text-ivory">{value}</div>
+      <div className="mb-3 mt-1 font-serif text-lg text-fg">{value}</div>
       {children}
     </fieldset>
   )
 }
 
-const ring = '0 0 0 3px #030304, 0 0 0 4px #e3cf9f'
+const ring = '0 0 0 3px #0e1012, 0 0 0 4px #b9cdf6'
 
 /** Configurateur temps réel : cadran, lunette, bracelet, métal, tour de poignet. */
 export function Configurator() {
@@ -55,7 +55,7 @@ export function Configurator() {
           </div>
           <div className="display mt-2 text-3xl">{watch.name}</div>
         </div>
-        <button type="button" onClick={() => useAtelier.getState().toggle('configOpen')} className="-m-2 p-2 text-muted hover:text-ivory" aria-label={t('close', lang)}>
+        <button type="button" onClick={() => useAtelier.getState().toggle('configOpen')} className="-m-2 p-2 text-muted hover:text-fg" aria-label={t('close', lang)}>
           <IconClose />
         </button>
       </div>
@@ -70,7 +70,7 @@ export function Configurator() {
                 aria-checked={cfg.dial === d}
                 aria-label={DIAL_COLORS[d].label[lang]}
                 onClick={() => set({ dial: d })}
-                className={`h-10 w-10 rounded-full border transition duration-500 ${cfg.dial === d ? 'scale-110 border-champagne' : 'border-line hover:border-white/40'}`}
+                className={`h-10 w-10 rounded-full border transition duration-500 ${cfg.dial === d ? 'scale-110 border-accent' : 'border-line hover:border-white/40'}`}
                 style={{
                   background: `radial-gradient(circle at 35% 30%, ${DIAL_COLORS[d].base}aa, ${DIAL_COLORS[d].base} 55%, #000 140%)`,
                   boxShadow: cfg.dial === d ? ring : undefined,
@@ -108,10 +108,10 @@ export function Configurator() {
             {watch.metals.map((mt) => (
               <button key={mt} type="button" role="radio" aria-checked={cfg.metal === mt} onClick={() => set({ metal: mt })} className="group flex flex-col items-center gap-2">
                 <span
-                  className={`h-9 w-9 rounded-full border transition duration-500 ${cfg.metal === mt ? 'scale-110 border-champagne' : 'border-line group-hover:border-white/40'}`}
+                  className={`h-9 w-9 rounded-full border transition duration-500 ${cfg.metal === mt ? 'scale-110 border-accent' : 'border-line group-hover:border-white/40'}`}
                   style={{ background: METAL_SWATCH[mt], boxShadow: cfg.metal === mt ? ring : undefined }}
                 />
-                <span className={`text-center text-[10px] leading-tight tracking-wider ${cfg.metal === mt ? 'text-ivory' : 'text-muted'}`}>{METALS[mt].short[lang]}</span>
+                <span className={`text-center text-xs leading-tight ${cfg.metal === mt ? 'text-fg' : 'text-muted'}`}>{METALS[mt].short[lang]}</span>
               </button>
             ))}
           </div>
@@ -128,7 +128,7 @@ export function Configurator() {
             onChange={(e) => useAtelier.getState().set({ wrist: Number(e.target.value) })}
             aria-label={L('Tour de poignet en millimètres', 'Wrist circumference in millimetres')}
           />
-          <p className="mt-2 text-[11px] text-muted">{L('Le bracelet se recalcule : nombre de maillons, courbure, longueur.', 'The bracelet is recomputed: link count, curvature, length.')}</p>
+          <p className="mt-2 text-xs text-muted">{L('Le bracelet se recalcule : nombre de maillons, courbure, longueur.', 'The bracelet is recomputed: link count, curvature, length.')}</p>
         </Group>
       </div>
     </aside>

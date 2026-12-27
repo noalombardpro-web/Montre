@@ -7,7 +7,7 @@ import { useDisposable } from '../../lib/useDisposable'
 import type { HandStyle, WatchStyle } from '../../data/watches'
 import type { WatchMaterials } from '../materials'
 import { useAtelier } from '../../store/useAtelier'
-import { POSTER_MODE } from '../../lib/env'
+import { POSTER_MODE, THUMB_MODE } from '../../lib/env'
 import { DATE_WIN, DAY_WIN, type DialLayout, type SubdialKind } from '../dialLayout'
 
 const TAU = Math.PI * 2
@@ -342,7 +342,7 @@ function useTime(chrono: boolean, glide = false) {
   if (running && chronoStart.current === 0) chronoStart.current = performance.now()
   if (!running) chronoStart.current = 0
   return () => {
-    const now = POSTER_MODE ? new Date(2024, 0, 6, 10, 8, 37, 0) : new Date()
+    const now = POSTER_MODE || THUMB_MODE ? new Date(2024, 0, 6, 10, 8, 37, 0) : new Date()
     const ms = now.getMilliseconds()
     const sec = now.getSeconds() + (glide ? ms / 1000 : Math.floor(ms / 125) / 8)
     const min = now.getMinutes() + sec / 60

@@ -7,7 +7,7 @@ import { anim, useAtelier, type Mode } from '../store/useAtelier'
 import { landingPose } from './landingKeyframes'
 import { useTourSteps } from '../store/useTour'
 import type { TourView } from '../data/tours'
-import { getPath } from '../models/procedural/Bracelet'
+import { getPath } from '../models/procedural/braceletPath'
 import { WATCH_BY_ID } from '../data/watches'
 
 type Pose = { pos: [number, number, number]; target: [number, number, number] }
@@ -141,7 +141,7 @@ export function CameraRig() {
     const c = ref.current
     if (!c) return
     const s = useAtelier.getState()
-    if (s.page === 'landing') {
+    if (s.page !== 'atelier') {
       c.enabled = false
       const pose = landingPose(anim.scroll, narrow)
       c.setLookAt(...pose.pos, ...pose.target, true)

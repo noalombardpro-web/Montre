@@ -36,7 +36,7 @@ export function Loader() {
       role="status"
       aria-live="polite"
       aria-busy={!done}
-      className={`fixed inset-0 z-[150] grid place-items-center bg-ink transition-opacity duration-1000 ${done ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
+      className={`fixed inset-0 z-[150] grid place-items-center bg-surface transition-opacity duration-1000 ${done ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
     >
       <div className="flex flex-col items-center gap-8">
         <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden>
@@ -46,20 +46,20 @@ export function Loader() {
             cy="60"
             r="54"
             fill="none"
-            stroke="#c9a96a"
+            stroke="#8fb0f0"
             strokeWidth="1"
             strokeDasharray={`${progress * 339.3} 339.3`}
             transform="rotate(-90 60 60)"
           />
           {Array.from({ length: 12 }, (_, i) => (
-            <line key={i} x1="60" y1="12" x2="60" y2={i % 3 === 0 ? 20 : 16} stroke="#e3cf9f" strokeOpacity={0.6} transform={`rotate(${i * 30} 60 60)`} />
+            <line key={i} x1="60" y1="12" x2="60" y2={i % 3 === 0 ? 20 : 16} stroke="#b9cdf6" strokeOpacity={0.6} transform={`rotate(${i * 30} 60 60)`} />
           ))}
-          <line x1="60" y1="60" x2="60" y2="24" stroke="#ece8e1" strokeWidth="1.2" transform={`rotate(${angle} 60 60)`} />
-          <line x1="60" y1="60" x2="60" y2="38" stroke="#c9a96a" strokeWidth="2" transform={`rotate(${angle / 12} 60 60)`} />
-          <circle cx="60" cy="60" r="2.5" fill="#c9a96a" />
+          <line x1="60" y1="60" x2="60" y2="24" stroke="#eceef0" strokeWidth="1.2" transform={`rotate(${angle} 60 60)`} />
+          <line x1="60" y1="60" x2="60" y2="38" stroke="#8fb0f0" strokeWidth="2" transform={`rotate(${angle / 12} 60 60)`} />
+          <circle cx="60" cy="60" r="2.5" fill="#8fb0f0" />
         </svg>
         <div className="text-center">
-          <div className="display text-3xl text-ivory">Watch Atelier</div>
+          <div className="display text-3xl text-fg">Watch Atelier</div>
           <div className="eyebrow mt-3">
             {t('loading', lang)} · {Math.round(progress * 100)}%
           </div>

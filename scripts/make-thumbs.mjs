@@ -39,7 +39,9 @@ for (const id of ids) {
     await page.evaluate(([p, t]) => window.__atelier.setView(p, t), [VIEW.pos, VIEW.target])
     await page.waitForTimeout(1500)
     const png = await page.screenshot({ omitBackground: true, timeout: 240000 })
-    await sharp(png)
+    // recadrage sur la montre : toutes occupent la même hauteur
+    const cut = await sharp(png).trim({ background: { r: 0, g: 0, b: 0, alpha: 0 }, threshold: 8 }).png().toBuffer()
+    await sharp(cut)
       .resize(SIZE, SIZE, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
       .webp({ quality: 88, alphaQuality: 100, effort: 5 })
       .toFile(`public/thumbs/${id}.webp`)

@@ -1,86 +1,72 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
-import { BRANDS, WATCHES, type WatchId } from '../data/watches'
-import { WatchImage } from '../components/ui/WatchThumb'
-
-const FEATURED = WATCHES.filter((w) => w.featured)
-import { t } from '../data/i18n'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { BRANDS, WATCHES, WATCH_BY_ID, type BrandId } from '../data/watches'
+import { ERAS, MAKING } from '../data/craft'
+import { CITIES, COUNTRIES, HOUSES, cityName, type CountryId } from '../data/houses'
 import { anim, useAtelier } from '../store/useAtelier'
-import { navigate } from '../lib/router'
 import { setLandingAnchors } from '../scenes/landingKeyframes'
+import { useCovered } from '../lib/useCovered'
 import { IconArrow } from '../components/ui/Icons'
 import { HeroPoster } from '../components/ui/HeroPoster'
+import { WatchImage } from '../components/ui/WatchThumb'
+import { Portrait, Section, SiteFooter, SiteHeader, WatchPlate, tr } from '../components/site/Site'
 
+const Globe = lazy(() => import('../components/globe/Globe'))
+const FEATURED = WATCHES.filter((w) => w.featured).slice(0, 8)
+const FOUNDERS: BrandId[] = ['breguet', 'patek', 'lange', 'rolex', 'cartier', 'gs']
 
-const COPY = {
-  heroEyebrow: { fr: 'Haute horlogerie · Exploration 3D', en: 'Fine watchmaking · 3D exploration' },
-  heroTitle: { fr: ["L'art de la", 'décomposition'], en: ['The art of', 'deconstruction'] },
-  heroText: {
-    fr: 'Trois montres emblématiques, modélisées pièce par pièce. Faites-les tourner, ouvrez-les, observez battre leur cœur.',
-    en: 'Three iconic watches, modelled part by part. Turn them, open them, watch their heart beat.',
+const STAGE = {
+  case: {
+    title: { fr: 'La boîte', en: 'The case' },
+    text: {
+      fr: "Un bloc d’acier ou d’or, usiné, puis poli et satiné à la main. L’arête entre les deux finis doit rester nette comme un pli de papier. Couronne et fond se vissent sur des joints : l’eau ne passe plus.",
+      en: 'A block of steel or gold, machined, then polished and brushed by hand. The edge between the two finishes must stay as crisp as a paper fold. Crown and back screw down on gaskets: water stays out.',
+    },
   },
-  scroll: { fr: 'Faire défiler', en: 'Scroll' },
-  caseEyebrow: { fr: '01 — La boîte', en: '01 — The case' },
-  caseTitle: { fr: 'Forgée pour durer', en: 'Forged to last' },
-  caseText: {
-    fr: "Usinée dans un bloc d'acier 904L ou d'or 18 carats, la carrure alterne surfaces polies miroir et satinages. Couronne vissée, fond vissé, verre saphir : un écrin étanche pour un mécanisme de précision.",
-    en: 'Machined from a block of 904L steel or 18 ct gold, the case alternates mirror polish and satin finishes. Screw-down crown and case back, sapphire crystal: a sealed vault for a precision mechanism.',
+  exploded: {
+    title: { fr: 'Tout ce que cache un cadran', en: 'Everything a dial hides' },
+    text: {
+      fr: "Verre, lunette, aiguilles, cadran, platine, rouage, rotor. Les pièces s’écartent sur leur axe de montage, dans l’ordre où l’horloger les pose.",
+      en: 'Crystal, bezel, hands, dial, plate, gear train, rotor. The parts spread along their assembly axis, in the order the watchmaker sets them.',
+    },
   },
-  explodedEyebrow: { fr: '02 — Vue éclatée', en: '02 — Exploded view' },
-  explodedTitle: { fr: 'Chaque pièce à sa place', en: 'Every part in its place' },
-  explodedText: {
-    fr: "Verre, lunette, cadran, aiguilles, platine, rouage, échappement, rotor : faites défiler et la montre se déploie le long de son axe de montage, dans l'ordre exact où l'horloger l'assemble.",
-    en: 'Crystal, bezel, dial, hands, plate, train, escapement, rotor: scroll and the watch unfolds along its assembly axis, in the exact order a watchmaker puts it together.',
+  movement: {
+    title: { fr: 'Huit battements par seconde', en: 'Eight beats a second' },
+    text: {
+      fr: "Un ressort se détend, une ancre le retient, un balancier compte. Rien d’électrique. Le rotor remonte le tout à chaque mouvement du poignet.",
+      en: 'A spring unwinds, a fork holds it back, a balance counts. Nothing electric. The rotor winds it all with every move of the wrist.',
+    },
   },
-  movementEyebrow: { fr: '03 — Le calibre', en: '03 — The calibre' },
-  movementTitle: { fr: 'Un cœur à 4 Hz', en: 'A heart at 4 Hz' },
-  movementText: {
-    fr: "Le balancier oscille huit fois par seconde, l'ancre libère la roue d'échappement dent après dent, le rotor remonte le ressort au moindre geste. Plus de 70 heures d'autonomie.",
-    en: 'The balance swings eight times a second, the pallet fork releases the escape wheel tooth by tooth, the rotor winds the mainspring at the slightest gesture. Over 70 hours of autonomy.',
-  },
-  collectionEyebrow: { fr: '04 — La collection', en: '04 — The collection' },
-  collectionTitle: { fr: 'Choisissez votre pièce', en: 'Choose your piece' },
-  legal: {
-    fr: "Projet de démonstration non affilié. Les noms de marques et de modèles sont cités à titre descriptif ; les montres sont des interprétations 3D procédurales sans logo ni marque figurative. Données indicatives.",
-    en: 'Unaffiliated demo project. Brand and model names are used descriptively; the watches are procedural 3D interpretations without logos or figurative marks. Indicative data.',
-  },
-
 }
-
-const STATS = [
-  { v: '28 800', l: { fr: 'alternances / heure', en: 'beats / hour' } },
-  { v: '31', l: { fr: 'rubis', en: 'jewels' } },
-  { v: '70 h', l: { fr: 'réserve de marche', en: 'power reserve' } },
-]
 
 export function Landing({ poster = true }: { poster?: boolean }) {
   const lang = useAtelier((s) => s.lang)
-    const watchId = useAtelier((s) => s.watchId)
+  const t = tr(lang)
   const root = useRef<HTMLDivElement>(null)
+  const story = useRef<HTMLDivElement>(null)
+  useCovered(root)
 
-  // Progression du scroll -> scène 3D ; ancres recalées sur les sections réelles
+  useEffect(() => {
+    document.title = t("Watch Atelier — L’horlogerie racontée et démontée", 'Watch Atelier — Watchmaking, told and taken apart')
+  }, [t])
+
+  // Progression du scroll dans le récit 3D ; ancres recalées sur les sections réelles
   useLayoutEffect(() => {
-    const el = root.current
+    const el = story.current
     if (!el) return
-    const computeAnchors = () => {
-      const max = Math.max(document.documentElement.scrollHeight - innerHeight, 1)
-      const secs = [...el.querySelectorAll<HTMLElement>('[data-key]')]
-      const anchors: number[] = []
-      secs.forEach((s) => {
-        const top = s.offsetTop
-        const h = s.offsetHeight
-        const kind = s.dataset.key
-        if (kind === 'hold') anchors.push((top + h * 0.2 - innerHeight * 0.3) / max, (top + h * 0.72 - innerHeight * 0.5) / max)
-        else if (kind === 'end') anchors.push(1)
-        else anchors.push(Math.max(0, (top + h / 2 - innerHeight / 2) / max))
-      })
-      setLandingAnchors(anchors.map((a) => Math.min(Math.max(a, 0), 1)))
-    }
+    const span = () => Math.max(el.offsetHeight - innerHeight, 1)
     const onScroll = () => {
-      const max = Math.max(document.documentElement.scrollHeight - innerHeight, 1)
-      anim.scroll = Math.min(Math.max(scrollY / max, 0), 1)
+      anim.scroll = Math.min(Math.max(scrollY / span(), 0), 1)
     }
     const onResize = () => {
-      computeAnchors()
+      const max = span()
+      const anchors: number[] = []
+      el.querySelectorAll<HTMLElement>('[data-key]').forEach((s) => {
+        const top = s.offsetTop
+        const h = s.offsetHeight
+        if (s.dataset.key === 'hold') anchors.push((top + h * 0.2 - innerHeight * 0.3) / max, (top + h * 0.72 - innerHeight * 0.5) / max)
+        else anchors.push(Math.max(0, (top + h / 2 - innerHeight / 2) / max))
+      })
+      setLandingAnchors([...anchors.map((a) => Math.min(Math.max(a, 0), 1)), 9])
       onScroll()
     }
     onResize()
@@ -93,167 +79,231 @@ export function Landing({ poster = true }: { poster?: boolean }) {
     }
   }, [])
 
-  // Révélations au scroll
   useEffect(() => {
-    const items = root.current?.querySelectorAll('.reveal')
+    const items = story.current?.querySelectorAll('.reveal')
     if (!items) return
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.isIntersecting && e.target.classList.add('is-in')),
-      { threshold: 0.25 },
-    )
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && e.target.classList.add('is-in')), { threshold: 0.25 })
     items.forEach((i) => io.observe(i))
     return () => io.disconnect()
   }, [lang])
 
-  const enter = (id?: WatchId) => {
-    if (id) useAtelier.getState().setWatch(id)
-    navigate('atelier', id)
-  }
-
   return (
     <div ref={root} className="relative">
       {poster && <HeroPoster />}
-      {/* En-tête */}
-      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between bg-gradient-to-b from-ink via-ink/70 to-transparent px-[var(--gutter)] pb-8 pt-5 md:bg-none md:py-7">
-        <a href="#/" className="flex items-center gap-3" aria-label="Watch Atelier">
-          <span className="grid h-8 w-8 place-items-center rounded-full border border-gold/60">
-            <span className="h-1.5 w-1.5 rounded-full bg-gold" />
-          </span>
-          <span className="whitespace-nowrap font-serif text-lg tracking-[0.18em] sm:text-xl">WATCH ATELIER</span>
-        </a>
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            className="text-[10.5px] tracking-[0.24em] text-muted hover:text-ivory"
-            onClick={() => useAtelier.getState().setLang(lang === 'fr' ? 'en' : 'fr')}
-            aria-label={lang === 'fr' ? 'EN — Switch to English' : 'FR — Passer en français'}
-          >
-            {lang === 'fr' ? 'EN' : 'FR'}
-          </button>
-          <button type="button" onClick={() => enter()} className="btn-lux hidden !py-3 sm:inline-flex">
-            {t('enter', lang)}
-          </button>
-        </div>
-      </header>
+      <SiteHeader />
 
-      {/* 0 — Hero */}
-      <section data-key="hero" className="relative flex min-h-[100svh] items-end px-[var(--gutter)] pb-[12svh] md:items-center md:pb-0">
-        <div className="hero-intro max-w-2xl">
-          <div className="eyebrow">{COPY.heroEyebrow[lang]}</div>
-          <h1 className="display mt-6 text-[clamp(3.1rem,6.6vw,6.6rem)]">
-            {COPY.heroTitle[lang].map((l, i) => (
-              <span key={i} className="block overflow-hidden pb-[0.08em]">
-                <span className={`hero-line block ${i === 1 ? 'italic text-champagne' : ''}`} style={{ animationDelay: `${0.25 + i * 0.12}s` }}>
-                  {l}
-                </span>
-              </span>
-            ))}
-          </h1>
-          <p className="mt-6 max-w-md text-[15px] leading-relaxed text-ivory/70">{COPY.heroText[lang]}</p>
-          <div className="mt-10 flex flex-wrap items-center gap-6">
-            <button type="button" onClick={() => enter()} className="btn-lux">
-              {t('enter', lang)} <IconArrow width={16} height={16} />
-            </button>
-            <a href="#collection" className="eyebrow !text-muted transition hover:!text-ivory">
-              {t('catalogue', lang)}
-            </a>
+      <div ref={story} data-stage>
+        <section data-key="hero" className="flex min-h-[100svh] items-end px-[var(--gutter)] pb-[9svh] md:items-center md:pb-0">
+          <div className="hero-intro max-w-[46rem]">
+            <h1 className="display text-[clamp(3.4rem,8.2vw,8rem)]">
+              {t('Le temps,', 'Time,')}
+              <br />
+              {t('fait main.', 'made by hand.')}
+            </h1>
+            <p className="lead mt-7 !max-w-[44ch] text-fg/85">
+              {t(
+                "36 montres, 16 maisons, trois siècles d’idées fixes. Qui les a dessinées, où, pourquoi, et comment elles marchent.",
+                '36 watches, 16 houses, three centuries of obsession. Who drew them, where, why, and how they work.',
+              )}
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <a href="#/collection" className="btn-lux">
+                {t('Voir les montres', 'See the watches')}
+              </a>
+              <a href="#/atelier" className="btn-lux btn-line">
+                {t('En démonter une', 'Take one apart')}
+              </a>
+            </div>
+          </div>
+        </section>
+        <section data-key="case" className="flex min-h-[130svh] items-center justify-end px-[var(--gutter)]">
+          <Caption {...STAGE.case} />
+        </section>
+        <section data-key="hold" className="relative min-h-[240svh] px-[var(--gutter)]">
+          <div className="sticky top-0 flex min-h-[100svh] items-end pb-[10svh] md:items-center md:pb-0">
+            <Caption {...STAGE.exploded} />
+          </div>
+        </section>
+        <section data-key="movement" className="flex min-h-[140svh] items-end justify-end px-[var(--gutter)] pb-[10svh] md:items-center md:pb-0">
+          <Caption {...STAGE.movement} />
+        </section>
+      </div>
+
+      {/* Pourquoi */}
+      <Section>
+        <div className="grid gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-24">
+          <h2 className="display text-[clamp(2.4rem,5vw,4.75rem)]">
+            {t("Votre téléphone donne l’heure mieux qu’elles. C’est justement ce qui les rend intéressantes.", 'Your phone tells the time better than they do. That is exactly what makes them interesting.')}
+          </h2>
+          <div className="lead space-y-5 self-end">
+            <p>
+              {t(
+                "Une montre mécanique n’est plus nécessaire à personne. Des gens passent pourtant des semaines à polir l’angle d’un pont que le propriétaire ne verra peut-être jamais.",
+                'Nobody needs a mechanical watch any more. Yet people spend weeks polishing the edge of a bridge its owner may never see.',
+              )}
+            </p>
+            <p>
+              {t(
+                "J’ai construit ce site pour comprendre pourquoi : remonter à la personne qui a eu l’idée, au village où elle travaillait, au problème qu’elle essayait de résoudre. Puis ouvrir la montre.",
+                'I built this site to understand why: to go back to the person who had the idea, the village they worked in, the problem they were trying to solve. Then open the watch.',
+              )}
+            </p>
           </div>
         </div>
-        <div className="pointer-events-none absolute bottom-8 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-3 md:flex" aria-hidden>
-          <span className="eyebrow !text-[9px] !text-muted">{COPY.scroll[lang]}</span>
-          <span className="block h-12 w-px overflow-hidden bg-line">
-            <span className="block h-1/2 w-px animate-[scrollcue_2.2s_var(--ease-lux)_infinite] bg-gold" />
-          </span>
-          <style>{`@keyframes scrollcue{0%{transform:translateY(-100%)}100%{transform:translateY(200%)}}`}</style>
-        </div>
-      </section>
+      </Section>
 
-      {/* 1 — Boîte */}
-      <section data-key="case" className="flex min-h-[130svh] items-center justify-end px-[var(--gutter)]">
-        <Story eyebrow={COPY.caseEyebrow[lang]} title={COPY.caseTitle[lang]} text={COPY.caseText[lang]} align="right" />
-      </section>
+      {/* Chronologie */}
+      <Section className="!pt-0 overflow-hidden">
+        <h2 className="display text-4xl md:text-5xl">{t('Neuf dates pour comprendre', 'Nine dates that explain it')}</h2>
+        <ol className="era mt-12" tabIndex={0} aria-label={t("Chronologie de l’horlogerie", 'Watchmaking timeline')}>
+          {ERAS.map((e) => (
+            <li key={e.year}>
+              <a href={e.href} className="group block">
+                {e.watch && (
+                  <span className="plate-img">
+                    <WatchImage def={WATCH_BY_ID[e.watch]} size={380} className="h-full w-full" />
+                  </span>
+                )}
+                <span className="display mt-6 block text-7xl tabular-nums text-accent md:text-8xl">{e.year}</span>
+                <span className="mt-4 block text-lg font-semibold group-hover:underline">{e.title[lang]}</span>
+                <span className="mt-2 block leading-relaxed text-muted">{e.text[lang]}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </Section>
 
-      {/* 2 — Éclaté (deux ancres : ouverture, puis rotation) */}
-      <section data-key="hold" className="relative min-h-[240svh] px-[var(--gutter)]">
-        <div className="sticky top-0 flex min-h-[100svh] items-end pb-[10svh] md:items-center md:pb-0">
-          <Story eyebrow={COPY.explodedEyebrow[lang]} title={COPY.explodedTitle[lang]} text={COPY.explodedText[lang]} align="left" />
-        </div>
-      </section>
+      <Origins />
 
-      {/* 3 — Mouvement */}
-      <section data-key="movement" className="flex min-h-[140svh] items-end justify-end px-[var(--gutter)] pb-[10svh] md:items-center md:pb-0">
-        <div>
-          <Story eyebrow={COPY.movementEyebrow[lang]} title={COPY.movementTitle[lang]} text={COPY.movementText[lang]} align="right" />
-          <dl className="reveal mt-10 grid max-w-md grid-cols-3 gap-6 md:ml-auto">
-            {STATS.map((s) => (
-              <div key={s.v} className="border-t border-line pt-4">
-                <dd className="display text-4xl text-champagne">{s.v}</dd>
-                <dt className="mt-2 text-[10px] uppercase tracking-[0.22em] text-muted">{s.l[lang]}</dt>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
-      {/* 4 — Collection */}
-      <section id="collection" data-key="end" className="flex min-h-[100svh] flex-col justify-end px-[var(--gutter)] pb-10 pt-[45svh] md:pt-[52svh]">
-        <div className="reveal mb-8 flex items-end justify-between gap-6">
-          <div>
-            <div className="eyebrow">{COPY.collectionEyebrow[lang]}</div>
-            <h2 className="display mt-4 text-5xl md:text-6xl">{COPY.collectionTitle[lang]}</h2>
-          </div>
-        </div>
-        <ul className="reveal grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURED.map((w) => (
-            <li key={w.id} className="bg-ink">
-              <button
-                type="button"
-                onMouseEnter={() => useAtelier.getState().setWatch(w.id)}
-                onFocus={() => useAtelier.getState().setWatch(w.id)}
-                onClick={() => enter(w.id)}
-                className={`group flex w-full items-center gap-4 p-5 text-left transition duration-700 ${watchId === w.id ? 'bg-white/[0.03]' : 'hover:bg-white/[0.02]'}`}
-              >
-                <WatchImage def={w} size={58} className="h-[58px] w-[58px] shrink-0" />
-                <span className="min-w-0">
-                  <span className="eyebrow block !text-[9px]">{BRANDS[w.brand].name}</span>
-                  <span className="display mt-1 block truncate text-2xl">{w.name}</span>
-                  <span className="mt-1 block truncate text-[11.5px] text-ivory/55">{w.tagline[lang]}</span>
+      {/* Fondateurs */}
+      <Section>
+        <h2 className="display max-w-[16ch] text-[clamp(2.4rem,5vw,4.75rem)]">{t('Derrière chaque nom, quelqu’un', 'Behind every name, someone')}</h2>
+        <ul className="mt-14 grid grid-cols-2 gap-x-5 gap-y-12 lg:grid-cols-3 lg:gap-x-10">
+          {FOUNDERS.map((id) => (
+            <li key={id}>
+              <a href={`#/maison/${id}`} className="group block">
+                <Portrait id={id} />
+                <span className="display mt-5 block text-2xl group-hover:text-accent md:text-3xl">{HOUSES[id].founder.name}</span>
+                <span className="mt-1 block text-sm text-muted">
+                  {BRANDS[id].name}, {cityName(id, lang)}, {HOUSES[id].founder.life}
                 </span>
-              </button>
+                <span className="mt-3 block max-w-[38ch] leading-snug max-md:text-sm">{HOUSES[id].line[lang]}</span>
+              </a>
             </li>
           ))}
         </ul>
-        <div className="reveal mt-6 flex flex-wrap items-center gap-6">
-          <a
-            href="#/collection"
-            className="btn-lux"
-            onClick={(e) => {
-              e.preventDefault()
-              navigate('collection')
-            }}
-          >
-            {lang === 'fr' ? `Voir les ${WATCHES.length} montres` : `See all ${WATCHES.length} watches`} <IconArrow width={16} height={16} />
+        <a href="#/maisons" className="btn-lux mt-14">
+          {t('Les 16 maisons', 'All 16 houses')} <IconArrow width={16} height={16} />
+        </a>
+      </Section>
+
+      {/* Fabrication */}
+      <Section tone="bench">
+        <h2 className="display max-w-[18ch] text-[clamp(2.4rem,5vw,4.75rem)]">{t('Comment naît une montre', 'How a watch is made')}</h2>
+        <ol className="mt-16 space-y-20 md:space-y-28" start={1}>
+          {MAKING.map((m, i) => (
+            <li key={m.img} className="grid items-center gap-8 md:grid-cols-2 md:gap-16">
+              <img src={m.img} alt={m.alt[lang]} width={1200} height={900} loading="lazy" className={`w-full ${i % 2 ? 'md:order-2' : ''}`} />
+              <ol className="space-y-10" start={i * 2 + 1}>
+                {m.steps.map((s, k) => (
+                  <li key={s.title.fr} className="grid grid-cols-[3.5rem_1fr]">
+                    <span className="display text-4xl text-accent">{i * 2 + k + 1}</span>
+                    <div>
+                      <h3 className="text-xl font-semibold">{s.title[lang]}</h3>
+                      <p className="mt-3 max-w-[56ch] leading-relaxed text-fg/80">{s.text[lang]}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </li>
+          ))}
+        </ol>
+        <a href="#/atelier" className="btn-lux mt-16">
+          {t('Monter une montre pas à pas', 'Assemble a watch step by step')} <IconArrow width={16} height={16} />
+        </a>
+      </Section>
+
+      {/* Collection */}
+      <Section id="collection">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <h2 className="display text-[clamp(2.4rem,5vw,4.75rem)]">{t('Par où commencer', 'Where to start')}</h2>
+          <a href="#/collection" className="btn-lux">
+            {t(`Voir les ${WATCHES.length} montres`, `See all ${WATCHES.length} watches`)} <IconArrow width={16} height={16} />
           </a>
-          <span className="text-[11px] uppercase tracking-[0.22em] text-muted">
-            {new Set(WATCHES.map((w) => w.brand)).size} {lang === 'fr' ? 'maisons · recherche · comparateur' : 'houses · search · comparison'}
-          </span>
         </div>
-        <footer className="mt-10 flex flex-col justify-between gap-4 border-t border-line pt-6 text-[11px] leading-relaxed text-muted md:flex-row">
-          <p className="max-w-2xl">{COPY.legal[lang]}</p>
-          <p>© {new Date().getFullYear()} Watch Atelier</p>
-        </footer>
-      </section>
+        <ul className="mt-12 grid grid-cols-2 gap-x-5 gap-y-12 lg:grid-cols-4 lg:gap-x-8">
+          {FEATURED.map((w) => (
+            <li key={w.id}>
+              <WatchPlate w={w} lang={lang} />
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <SiteFooter />
     </div>
   )
 }
 
-function Story({ eyebrow, title, text, align }: { eyebrow: string; title: string; text: string; align: 'left' | 'right' }) {
+function Caption({ title, text }: { title: { fr: string; en: string }; text: { fr: string; en: string } }) {
+  const lang = useAtelier((s) => s.lang)
   return (
-    <div className={`reveal glass-soft max-w-md ${align === 'right' ? 'md:text-right' : ''}`}>
-      <div className="eyebrow">{eyebrow}</div>
-      <h2 className="display mt-5 text-5xl md:text-7xl">{title}</h2>
-      <div className={`hairline my-7 w-24 ${align === 'right' ? 'md:ml-auto' : ''}`} />
-      <p className="text-[15px] leading-relaxed text-ivory/70">{text}</p>
+    <div className="reveal glass-soft max-w-[27rem]">
+      <h2 className="display text-5xl md:text-6xl">{title[lang]}</h2>
+      <p className="lead mt-6 text-fg/85">{text[lang]}</p>
     </div>
+  )
+}
+
+/** Globe : quatre pays, onze villes. */
+function Origins() {
+  const lang = useAtelier((s) => s.lang)
+  const t = tr(lang)
+  const box = useRef<HTMLDivElement>(null)
+  const [near, setNear] = useState(false)
+  const [country, setCountry] = useState<CountryId | null>(null)
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: '600px' })
+    if (box.current) io.observe(box.current)
+    return () => io.disconnect()
+  }, [])
+  return (
+    <section ref={box} className="bench relative overflow-hidden">
+      <div className="mx-auto grid max-w-[1500px] lg:min-h-[92svh] lg:grid-cols-[minmax(0,1fr)_1.25fr]">
+        <div className="z-10 px-[var(--gutter)] pt-20 lg:self-center lg:py-20">
+          <h2 className="display text-[clamp(2.4rem,5vw,4.75rem)]">{t('Une affaire de vallées', 'A matter of valleys')}</h2>
+          <p className="lead mt-6 text-fg/85">
+            {t(
+              `Seize maisons, ${CITIES.length} villes, quatre pays. La plupart tiennent dans un rayon de cent kilomètres, entre Genève et Bienne.`,
+              `Sixteen houses, ${CITIES.length} towns, four countries. Most sit within a hundred kilometres, between Geneva and Biel.`,
+            )}
+          </p>
+          <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label={t('Pays', 'Countries')}>
+            {(Object.keys(COUNTRIES) as CountryId[]).map((c) => (
+              <button key={c} type="button" className="chip" aria-pressed={country === c} onClick={() => setCountry(country === c ? null : c)}>
+                {COUNTRIES[c].name[lang]}
+              </button>
+            ))}
+          </div>
+          <p className="mt-6 max-w-[56ch] leading-relaxed text-fg/80 lg:min-h-[13rem]" aria-live="polite">
+            {country && COUNTRIES[country].text[lang]}
+          </p>
+          <a href="#/maisons" className="btn-lux mt-4">
+            {t('Explorer les maisons', 'Explore the houses')} <IconArrow width={16} height={16} />
+          </a>
+        </div>
+        <div className="relative h-[92vw] max-h-[80svh] lg:h-auto lg:max-h-none">
+          {near && (
+            <Suspense fallback={null}>
+              <Globe
+                country={country}
+                onCity={(c) => setCountry(c.country)}
+                label={(c) => cityName(c.houses[0], lang)}
+                ariaLabel={t('Globe terrestre et villes horlogères', 'Globe with watchmaking towns')}
+              />
+            </Suspense>
+          )}
+        </div>
+      </div>
+    </section>
   )
 }
